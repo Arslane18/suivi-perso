@@ -1,0 +1,26 @@
+application_cle,categorie,est_navigateur
+chrome.exe,navigateur,true
+firefox.exe,navigateur,true
+msedge.exe,navigateur,true
+brave.exe,navigateur,true
+opera.exe,navigateur,true
+code.exe,dev,false
+windowsterminal.exe,dev,false
+pycharm64.exe,dev,false
+idea64.exe,dev,false
+docker desktop.exe,dev,false
+steam.exe,gaming,false
+steamwebhelper.exe,gaming,false
+epicgameslauncher.exe,gaming,false
+battle.net.exe,gaming,false
+riotclientux.exe,gaming,false
+leagueclientux.exe,gaming,false
+league of legends.exe,gaming,false
+discord.exe,social,false
+whatsapp.exe,social,false
+spotify.exe,musique,false
+deezer.exe,musique,false
+explorer.exe,systeme,false
+lockapp.exe,systeme,false
+searchhost.exe,systeme,false
+shellexperiencehost.exe,systeme,false

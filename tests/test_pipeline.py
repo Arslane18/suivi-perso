@@ -1,0 +1,89 @@
+"""Test de bout en bout : faux ActivityWatch → Parquet → dbt build → DuckDB."""
+
+from datetime import date
+
+import dagster as dg
+import duckdb
+import pytest
+from dagster_dbt import DbtCliResource
+
+from suivi_perso import config
+from suivi_perso.assets.activitywatch import partition_path, raw_activitywatch_events
+from suivi_perso.assets.dbt import dbt_models, dbt_project
+from suivi_perso.definitions import defs
+from suivi_perso.resources import ActivityWatchResource
+from tests.fake_activitywatch import serve
+
+JOURS = [date(2026, 11, 10), date(2026, 11, 11), date(2026, 11, 12)]
+
+
+@pytest.fixture(scope="module")
+def entrepot():
+    server, url = serve(JOURS)
+    aw = ActivityWatchResource(base_url=url)
+    for d in JOURS:
+        res = dg.materialize(
+            [raw_activitywatch_events],
+            partition_key=d.isoformat(),
+            resources={"activitywatch": aw},
+        )
+        assert res.success
+    # Réingestion d'une journée : doit remplacer, pas dupliquer.
+    assert dg.materialize(
+        [raw_activitywatch_events],
+        partition_key="2026-11-11",
+        resources={"activitywatch": aw},
+    ).success
+    server.shutdown()
+
+    res = dg.materialize([dbt_models], resources={"dbt": DbtCliResource(project_dir=dbt_project)})
+    assert res.success
+    con = duckdb.connect(str(config.WAREHOUSE_PATH), read_only=True)
+    yield con
+    con.close()
+
+
+def test_definitions_chargent():
+    defs.get_repository_def().get_all_jobs()  # lève si incohérent
+    assert {s.name for s in defs.sensors} == {
+        "rattrapage_activitywatch",
+        "dbt_apres_ingestion",
+    }
+
+
+def test_fichier_par_partition(entrepot):
+    assert partition_path("2026-11-11").exists()
+
+
+def test_journee_complete(entrepot):
+    # Journée du 11 : dev 120, navigateur 50 (11:00-11:50 présent), jeu 90 (23:00-00:30)
+    row = entrepot.execute(
+        "select minutes_actives, minutes_dev, minutes_navigateur, minutes_youtube "
+        "from marts.fct_journee_pc where journee = '2026-11-11'"
+    ).fetchone()
+    assert row == (260.0, 120.0, 50.0, 40.0)
+
+
+def test_jeu_apres_minuit_compte_pour_la_veille(entrepot):
+    derniere = entrepot.execute(
+        "select strftime(derniere_activite, '%Y-%m-%d %H:%M') "
+        "from marts.fct_journee_pc where journee = '2026-11-11'"
+    ).fetchone()[0]
+    assert derniere == "2026-11-12 00:30"
+
+
+def test_onglet_en_arriere_plan_ignore(entrepot):
+    # L'onglet YouTube de 23h tourne derrière le jeu : seuls les 40 min du matin comptent.
+    minutes = entrepot.execute(
+        "select sum(minutes_actives) from marts.fct_temps_web_domaine_jour "
+        "where journee = '2026-11-11' and domaine = 'youtube.com'"
+    ).fetchone()[0]
+    assert minutes == 40.0
+
+
+def test_application_inconnue_en_autre(entrepot):
+    cat = entrepot.execute(
+        "select categorie from marts.fct_temps_ecran_app_jour "
+        "where application = 'EldenRing.exe' limit 1"
+    ).fetchone()[0]
+    assert cat == "autre"

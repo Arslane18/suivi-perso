@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: activitywatch
+    description: Zone brute du lac local (Parquet), alimentée par l'asset Dagster raw_activitywatch_events.
+    tables:
+      - name: events
+        description: Un fichier Parquet par journée (partition hive `date=YYYY-MM-DD`).
+        config:
+          meta:
+            external_location: >-
+              read_parquet('{{ env_var("SUIVI_DATA_DIR") }}/lake/raw/activitywatch/*/*.parquet',
+              hive_partitioning = true)
+            dagster:
+              asset_key: ["raw_activitywatch_events"]
+        columns:
+          - name: bucket_id
+            data_tests: [not_null]
+          - name: event_ts
+            data_tests: [not_null]

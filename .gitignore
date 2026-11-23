@@ -1,0 +1,26 @@
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Secrets et config locale
+.env
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
+# Dagster
+.tmp_dagster_home_*/
+.dagster/
+
+# Données : ne doivent JAMAIS arriver dans git (elles vivent dans SUIVI_DATA_DIR)
+data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.fit

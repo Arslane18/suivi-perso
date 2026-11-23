@@ -1,0 +1,15 @@
+[Unit]
+Description=Dagster webserver (suivi-perso) sur http://localhost:3000
+After=suivi-dagster-daemon.service
+Wants=suivi-dagster-daemon.service
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@
+EnvironmentFile=@REPO@/.env
+ExecStart=@UV@ run --frozen dagster-webserver -m suivi_perso.definitions -h 127.0.0.1 -p 3000
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

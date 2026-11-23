@@ -1,0 +1,40 @@
+[project]
+name = "suivi-perso"
+version = "0.1.0"
+description = "Suivi personnel des habitudes : ActivityWatch, Garmin... orchestré par Dagster, transformé par dbt + DuckDB"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "dagster>=1.13.31",
+    "dagster-dbt>=0.29.31",
+    "dagster-webserver>=1.13.31",
+    "dbt-core>=1.10",
+    "dbt-duckdb>=1.9",
+    "duckdb>=2.0.1",
+    "pyarrow>=26.0.1",
+    "requests>=2.34.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.dagster]
+module_name = "suivi_perso.definitions"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::dagster.BetaWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]

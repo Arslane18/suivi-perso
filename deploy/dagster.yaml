@@ -1,0 +1,22 @@
+# Copié dans $DAGSTER_HOME par scripts/installer.sh.
+# Stockage SQLite par défaut (dans $DAGSTER_HOME) : suffisant pour un usage perso.
+
+concurrency:
+  runs:
+    max_concurrent_runs: 3
+    tag_concurrency_limits:
+      # Pas plus de 2 ingestions ActivityWatch en parallèle pendant un rattrapage.
+      - key: source
+        value: activitywatch
+        limit: 2
+
+# Purge des ticks de sensors pour que la base SQLite ne gonfle pas.
+retention:
+  sensor:
+    purge_after_days:
+      skipped: 3
+      failure: 30
+      success: 30
+
+telemetry:
+  enabled: false

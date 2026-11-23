@@ -1,0 +1,7 @@
+# À fusionner dans %UserProfile%\.wslconfig, puis `wsl --shutdown` dans PowerShell.
+[wsl2]
+# WSL partage les ports de Windows : depuis WSL, localhost:5600 = ActivityWatch,
+# et depuis Windows, localhost:3000 = interface Dagster.
+networkingMode=mirrored
+# Ne pas éteindre la VM WSL quand aucun terminal n'est ouvert.
+vmIdleTimeout=-1

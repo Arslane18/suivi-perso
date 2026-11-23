@@ -1,0 +1,18 @@
+version: 2
+
+seeds:
+  - name: categories_applications
+    description: >
+      Nom d'exécutable Windows (en minuscules) → catégorie. Toute application absente
+      tombe dans « autre » : regarder `fct_temps_ecran_app_jour` pour repérer les jeux
+      et applications à ajouter ici.
+    config:
+      column_types: {application_cle: varchar, categorie: varchar, est_navigateur: boolean}
+    columns:
+      - name: application_cle
+        data_tests: [unique, not_null]
+  - name: categories_domaines
+    description: Domaine web (sans www.) → catégorie.
+    columns:
+      - name: domaine
+        data_tests: [unique, not_null]

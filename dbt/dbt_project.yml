@@ -1,0 +1,33 @@
+name: suivi_perso
+version: "1.0.0"
+config-version: 2
+profile: suivi_perso
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  timezone: "{{ env_var('SUIVI_TIMEZONE', 'Europe/Paris') }}"
+  # Une « journée » d'habitudes va de 05:00 à 05:00 : se coucher à 1h du matin
+  # compte pour la veille.
+  heure_bascule_journee: 5
+
+models:
+  suivi_perso:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  suivi_perso:
+    +schema: referentiels

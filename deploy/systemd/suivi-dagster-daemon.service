@@ -1,0 +1,16 @@
+[Unit]
+Description=Dagster daemon (suivi-perso) : sensors, rattrapage, file d'exécution
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@
+EnvironmentFile=@REPO@/.env
+# Le manifest dbt doit exister avant que Dagster charge le code.
+ExecStartPre=@UV@ run --frozen dbt parse --project-dir dbt --profiles-dir dbt --quiet
+ExecStart=@UV@ run --frozen dagster-daemon run -m suivi_perso.definitions
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

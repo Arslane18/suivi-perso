@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: fct_journee_pc
+    description: >
+      Une ligne par journée (05:00 → 05:00) et par PC. `derniere_activite` donne
+      l'heure de fin d'utilisation du PC, `minutes_*` le temps actif hors AFK.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "journee || '|' || hostname"
+    columns:
+      - name: journee
+        data_tests: [not_null]
+      - name: minutes_actives
+        data_tests: [not_null]
+
+  - name: fct_temps_ecran_app_jour
+    description: Temps actif par application et par journée.
+    columns:
+      - name: categorie
+        data_tests: [not_null]
+
+  - name: fct_temps_web_domaine_jour
+    description: Temps web actif (navigateur au premier plan) par domaine et par journée, hors navigation privée.
+    columns:
+      - name: domaine
+        data_tests: [not_null]

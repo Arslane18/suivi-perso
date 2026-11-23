@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: stg_activitywatch__events
+    description: Événements ActivityWatch bruts, en heure locale, JSON non interprété.
+    columns:
+      - name: duree_s
+        data_tests:
+          - not_null
+  - name: stg_activitywatch__fenetres
+    description: Fenêtre au premier plan (aw-watcher-window).
+    columns:
+      - name: application_cle
+        data_tests: [not_null]
+  - name: stg_activitywatch__afk
+    description: Présence devant le PC (aw-watcher-afk).
+    columns:
+      - name: statut
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["afk", "not-afk"]
+  - name: stg_activitywatch__web
+    description: Onglet actif du navigateur (aw-watcher-web).

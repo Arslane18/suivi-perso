@@ -1,0 +1,7 @@
+suivi_perso:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('SUIVI_DATA_DIR') }}/warehouse/suivi.duckdb"
+      threads: 4
