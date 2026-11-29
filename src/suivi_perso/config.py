@@ -21,6 +21,15 @@ START_DATE = os.getenv("SUIVI_START_DATE", "2026-11-01")
 # "auto" = IP de Windows retrouvée depuis WSL (mode NAT) ; sinon une URL explicite.
 AW_BASE_URL = os.getenv("AW_BASE_URL", "auto")
 
+# Garmin : première journée à ingérer (l'historique Garmin peut remonter loin,
+# mais chaque journée coûte 3 appels à l'API : rester raisonnable).
+GARMIN_START_DATE = os.getenv("GARMIN_START_DATE", START_DATE)
+# Tokens Garmin (contiennent un refresh token : accès durable au compte).
+# Créés par `make garmin-login`, jamais dans le dépôt.
+GARMIN_TOKENSTORE = Path(
+    os.getenv("GARMIN_TOKENSTORE", DATA_DIR / "secrets" / "garmin")
+).expanduser()
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DBT_PROJECT_DIR = REPO_ROOT / "dbt"
 

@@ -9,6 +9,10 @@ concurrency:
       - key: source
         value: activitywatch
         limit: 2
+      # Garmin : une journée à la fois (l'API renvoie des 429 si on insiste).
+      - key: source
+        value: garmin
+        limit: 1
 
 # Purge des ticks de sensors pour que la base SQLite ne gonfle pas.
 retention:

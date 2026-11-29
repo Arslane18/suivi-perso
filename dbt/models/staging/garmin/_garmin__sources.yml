@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: garmin
+    description: >
+      Zone brute Garmin du lac local (Parquet), alimentée par l'asset Dagster raw_garmin.
+      DONNÉES DE SANTÉ : ne quittent jamais le PC. Pas de tests sur la source elle-même
+      (elle peut être vide tant que `make garmin-login` n'a pas été fait) : les tests
+      portent sur les modèles de staging.
+    tables:
+      - name: donnees
+        description: Un fichier Parquet par journée calendaire (partition hive `date=YYYY-MM-DD`).
+        config:
+          meta:
+            external_location: >-
+              read_parquet('{{ env_var("SUIVI_DATA_DIR") }}/lake/raw/garmin/*/*.parquet',
+              hive_partitioning = true)
+            dagster:
+              asset_key: ["raw_garmin"]

@@ -18,7 +18,9 @@ cloud, ni dans un prompt. Concrètement pour toi :
   mais une requête `duckdb` via Bash le contournerait) ;
 - pour déboguer, travaille sur des **comptes, schémas, agrégats** ou sur des fixtures synthétiques
   dans `tests/` ;
-- tout ce qui part vers AWS/Notion/mail = agrégats uniquement.
+- tout ce qui part vers AWS/Notion/mail = agrégats uniquement ;
+- ne lis jamais `~/suivi-perso-data/secrets/` (tokens Garmin = accès durable au compte) et ne
+  lance pas `make garmin-login` toi-même (interactif : mot de passe + MFA, c'est à l'utilisateur).
 Les données ActivityWatch et GitHub ne sont pas sensibles.
 
 ## Architecture (phase 1, en place)
@@ -28,11 +30,14 @@ Windows : ActivityWatch (:5600, écoute 0.0.0.0, pare-feu limité à vEthernet W
    │ REST, IP de la passerelle WSL (AW_BASE_URL=auto)
 WSL2 Ubuntu (systemd) : Dagster daemon + webserver (services systemd --user)
    raw_activitywatch_events  → ~/suivi-perso-data/lake/raw/activitywatch/date=YYYY-MM-DD/events.parquet
+   raw_garmin (phase 2)      → ~/suivi-perso-data/lake/raw/garmin/date=YYYY-MM-DD/garmin.parquet
+       (python-garminconnect, tokens dans ~/suivi-perso-data/secrets/garmin via make garmin-login)
    dbt build (DuckDB)        → ~/suivi-perso-data/warehouse/suivi.duckdb
        staging → intermediate → marts   (+ seeds = référentiels)
 ```
 
 - `src/suivi_perso/` : `config.py` (tout vient de variables d'env), `resources.py` (client AW),
+  `garmin_client.py` (ressource Garmin, tokens uniquement),
   `assets/` (une source = un module), `sensors.py` (orchestration), `definitions.py` (point d'entrée).
 - `dbt/` : projet dbt, `profiles.yml` versionné (chemin via `SUIVI_DATA_DIR`), schémas sans
   préfixe grâce à `macros/generate_schema_name.sql`.
@@ -64,6 +69,7 @@ make test        # pytest : clip, résolution d'URL, pipeline complet (faux AW �
 make lint        # ruff check + format --check   (make fmt pour corriger)
 make dev         # dagster dev sur :3000 (sans systemd)
 make dbt-build   # dbt seul, avec .env chargé
+make garmin-login  # connexion Garmin interactive (une fois ; à relancer si tokens refusés)
 make fake-aw     # faux ActivityWatch sur :5666 (AW_BASE_URL=http://127.0.0.1:5666 pour l'utiliser)
 make restart     # après un changement de code, pour les services systemd
 make logs        # journalctl des services
@@ -91,6 +97,12 @@ eux-mêmes le manifest dbt si `dbt/target/` est absent.
   `dbt/` et les seeds avec `column_types` (chargés par `read_csv`) cherchent alors
   `dbt/seeds/...` → « No files found ». En cas de doute : supprimer
   `dbt/target/partial_parse.msgpack` et reparser.
+- **Source pas encore alimentée** : un `read_parquet` sur un glob vide casse tout le `dbt build`.
+  Le staging Garmin passe par la macro `fichiers_presents()` (staging vide sinon) ; pas de
+  tests dbt directement sur une telle source.
+- **Garmin** : partition = jour calendaire, et le sommeil d'un jour est la nuit qui se TERMINE ce
+  jour-là (convention Garmin). La nuit de D-1 → D n'arrive donc qu'avec la partition D (ingérée
+  le lendemain). `fct_sommeil_nuit.journee` est recalculée depuis l'heure de coucher (05:00).
 
 ## État au 29/11/2026
 
@@ -103,8 +115,15 @@ vide, sans effet). Seeds complétés (jeux, Novel-keepers).
 Reste : `deploy/windows/demarrer-wsl-au-login.ps1` (démarrage auto, jamais testé) et vérifier
 après un reboot que l'IP `auto` et l'écoute 0.0.0.0 tiennent.
 
+## Phase 2 en cours (branche `feat/garmin`)
+
+Garmin écrit et testé sur données synthétiques (sommeil, résumé quotidien, activités →
+`fct_sommeil_nuit`, `fct_activite_sportive`, `fct_sante_jour`). Pas encore validé contre la
+vraie API : il faut `make garmin-login`, recopier `deploy/dagster.yaml` (`make install`),
+`make restart`, puis vérifier les comptes (pas le contenu) des marts. Repli si l'API casse :
+export RGPD / fichiers FIT.
+
 ## Prochaines étapes (phase 2, voir docs/cadrage.md)
 
-Garmin (`python-garminconnect`, repli export RGPD/FIT ; données brutes locales uniquement),
 ActivityWatch Android (rapatriement vers le PC), parsing des chapitres lus (URL/titres),
 saisie manuelle de la lecture (Notion ou formulaire), outil d'exploration (Evidence / Jupyter).

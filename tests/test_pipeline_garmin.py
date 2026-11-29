@@ -1,0 +1,81 @@
+"""Bout en bout Garmin : faux relevés → Parquet → dbt build → marts."""
+
+from datetime import date
+
+import dagster as dg
+import duckdb
+import pytest
+from dagster_dbt import DbtCliResource
+
+from suivi_perso import config
+from suivi_perso.assets.activitywatch import raw_activitywatch_events
+from suivi_perso.assets.dbt import dbt_models, dbt_project
+from suivi_perso.assets.garmin import raw_garmin
+from suivi_perso.resources import ActivityWatchResource
+from tests.fake_activitywatch import serve
+from tests.fake_garmin import JOURS, FauxGarmin
+
+
+@pytest.fixture(scope="module")
+def entrepot():
+    # dbt build lit aussi la source ActivityWatch : une journée suffit (hors des
+    # journées vérifiées par test_pipeline.py), pour ne pas dépendre de l'ordre des tests.
+    server, url = serve([date(2026, 11, 20)])
+    assert dg.materialize(
+        [raw_activitywatch_events],
+        partition_key="2026-11-20",
+        resources={"activitywatch": ActivityWatchResource(base_url=url)},
+    ).success
+    server.shutdown()
+
+    for jour in [*JOURS, JOURS[0]]:  # le 10 deux fois : remplacer, pas dupliquer
+        assert dg.materialize(
+            [raw_garmin], partition_key=jour.isoformat(), resources={"garmin": FauxGarmin()}
+        ).success
+
+    res = dg.materialize([dbt_models], resources={"dbt": DbtCliResource(project_dir=dbt_project)})
+    assert res.success
+    con = duckdb.connect(str(config.WAREHOUSE_PATH), read_only=True)
+    yield con
+    con.close()
+
+
+def test_coucher_apres_minuit_compte_pour_la_veille(entrepot):
+    row = entrepot.execute(
+        "select journee, strftime(heure_coucher, '%Y-%m-%d %H:%M'), minutes_sommeil "
+        "from marts.fct_sommeil_nuit where date_reveil = '2026-11-11'"
+    ).fetchone()
+    assert row == (date(2026, 11, 10), "2026-11-11 01:30", 400.0)
+
+
+def test_nuit_classique(entrepot):
+    row = entrepot.execute(
+        "select journee, strftime(heure_coucher, '%H:%M'), strftime(heure_lever, '%H:%M'), "
+        "minutes_sommeil, minutes_profond, score_sommeil "
+        "from marts.fct_sommeil_nuit where date_reveil = '2026-11-10'"
+    ).fetchone()
+    assert row == (date(2026, 11, 9), "23:30", "07:00", 420.0, 90.0, 80)
+
+
+def test_montre_pas_portee_absente_des_marts(entrepot):
+    for table, col in [("fct_sommeil_nuit", "date_reveil"), ("fct_sante_jour", "date_calendrier")]:
+        n = entrepot.execute(
+            f"select count(*) from marts.{table} where {col} = '2026-11-12'"
+        ).fetchone()[0]
+        assert n == 0, table
+
+
+def test_activite_en_heure_locale_sans_doublon(entrepot):
+    rows = entrepot.execute(
+        "select journee, strftime(debut_local, '%H:%M'), type_activite, minutes, distance_km "
+        "from marts.fct_activite_sportive"
+    ).fetchall()
+    assert rows == [(date(2026, 11, 10), "18:00", "running", 45.0, 7.5)]
+
+
+def test_resume_jour_stress_inconnu_en_null(entrepot):
+    row = entrepot.execute(
+        "select pas, minutes_intensite_equivalentes, stress_moyen "
+        "from marts.fct_sante_jour where date_calendrier = '2026-11-11'"
+    ).fetchone()
+    assert row == (10000, 50, None)

@@ -6,20 +6,25 @@ from dagster_dbt import DbtCliResource
 from suivi_perso import config
 from suivi_perso.assets.activitywatch import raw_activitywatch_events
 from suivi_perso.assets.dbt import dbt_models, dbt_project
+from suivi_perso.assets.garmin import raw_garmin
+from suivi_perso.garmin_client import GarminResource
 from suivi_perso.resources import ActivityWatchResource
 from suivi_perso.sensors import (
     dbt_apres_ingestion,
     dbt_job,
     ingestion_aw_job,
+    ingestion_garmin_job,
     rattrapage_activitywatch,
+    rattrapage_garmin,
 )
 
 defs = dg.Definitions(
-    assets=[raw_activitywatch_events, dbt_models],
-    jobs=[ingestion_aw_job, dbt_job],
-    sensors=[rattrapage_activitywatch, dbt_apres_ingestion],
+    assets=[raw_activitywatch_events, raw_garmin, dbt_models],
+    jobs=[ingestion_aw_job, ingestion_garmin_job, dbt_job],
+    sensors=[rattrapage_activitywatch, rattrapage_garmin, dbt_apres_ingestion],
     resources={
         "activitywatch": ActivityWatchResource(base_url=config.AW_BASE_URL),
+        "garmin": GarminResource(tokenstore=str(config.GARMIN_TOKENSTORE)),
         "dbt": DbtCliResource(project_dir=dbt_project),
     },
 )
