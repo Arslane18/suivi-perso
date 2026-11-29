@@ -7,7 +7,7 @@ Type=simple
 WorkingDirectory=@REPO@
 EnvironmentFile=@REPO@/.env
 # Le manifest dbt doit exister avant que Dagster charge le code.
-ExecStartPre=@UV@ run --frozen dbt parse --project-dir dbt --profiles-dir dbt --quiet
+ExecStartPre=@UV@ run --frozen dbt parse --project-dir @REPO@/dbt --profiles-dir @REPO@/dbt --quiet
 ExecStart=@UV@ run --frozen dagster-daemon run -m suivi_perso.definitions
 Restart=on-failure
 RestartSec=30

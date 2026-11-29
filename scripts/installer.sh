@@ -37,7 +37,7 @@ ok "Données dans $SUIVI_DATA_DIR, instance Dagster dans $DAGSTER_HOME"
 
 # 3. Dépendances + manifest dbt ---------------------------------------------
 "$UV" sync --frozen
-"$UV" run dbt parse --project-dir dbt --profiles-dir dbt --quiet
+"$UV" run dbt parse --project-dir "$REPO/dbt" --profiles-dir "$REPO/dbt" --quiet
 ok "Environnement Python et manifest dbt prêts"
 
 # 4. Services systemd (utilisateur) -----------------------------------------

@@ -16,7 +16,7 @@ fmt:
 	uv run ruff check --fix src tests && uv run ruff format src tests
 
 dbt-build:    ## dbt build manuel, hors Dagster
-	set -a; . ./.env; set +a; uv run dbt build --project-dir dbt --profiles-dir dbt
+	set -a; . ./.env; set +a; uv run dbt build --project-dir $(CURDIR)/dbt --profiles-dir $(CURDIR)/dbt
 
 fake-aw:      ## Faux ActivityWatch sur :5666 pour tester sans vraies données
 	uv run python tests/fake_activitywatch.py 5666
