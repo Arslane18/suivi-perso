@@ -86,21 +86,22 @@ eux-mêmes le manifest dbt si `dbt/target/` est absent.
 - **Fichiers `*:Zone.Identifier`** : apparaissent quand on copie depuis l'explorateur Windows
   vers WSL ; un dans `.git/refs` casse git. `find . -name '*:Zone.Identifier' -delete`.
 - Les adresses `172.17/18.x` dans `ip addr` sont les bridges Docker, pas l'IP de WSL.
+- **dbt : `--project-dir` toujours absolu.** Un `dbt parse --project-dir dbt` (relatif) inscrit
+  `root_path: dbt` dans le manifest, que le partial parsing conserve ; Dagster lance dbt depuis
+  `dbt/` et les seeds avec `column_types` (chargés par `read_csv`) cherchent alors
+  `dbt/seeds/...` → « No files found ». En cas de doute : supprimer
+  `dbt/target/partial_parse.msgpack` et reparser.
 
 ## État au 29/11/2026
 
-Phase 1 codée, testée (17 tests), poussée sur GitHub. **Reste à valider sur la vraie machine** :
-1. `.wslconfig` repassé en NAT (`[wsl2]` + `vmIdleTimeout=-1` seulement), `wsl --shutdown`.
-2. `deploy/windows/ouvrir-activitywatch-a-wsl.ps1` en admin — **jamais exécuté**, à surveiller :
-   détection aw-server-rust vs aw-server Python, écriture du TOML, règle pare-feu sur
-   `vEthernet (WSL*)`. Puis redémarrer ActivityWatch (pas en admin) et vérifier
-   `netstat -ano | findstr :5600` → `0.0.0.0:5600`. Si le serveur Python ignore `host`,
-   basculer sur aw-server-rust via `aw-qt.toml` (`autostart_modules`).
-3. `.env` : `AW_BASE_URL=auto`, `SUIVI_START_DATE` = date d'installation d'ActivityWatch.
-4. `make install`, puis vérifier dans l'UI Dagster que le rattrapage ingère et que `dbt build`
-   suit ; `deploy/windows/demarrer-wsl-au-login.ps1` (démarrage auto, jamais testé non plus).
-5. Compléter `dbt/seeds/categories_applications.csv` (exécutables des jeux) et
-   `categories_domaines.csv` (domaine de Novel-keepers).
+Phase 1 **validée sur la vraie machine** : WSL en NAT, ActivityWatch (aw-server Python v0.14.3,
+`host = "0.0.0.0"` respecté) joint depuis WSL, services systemd actifs (linger), rattrapage
+22/11 → 28/11 ingéré, `dbt build` 27/27. Extension aw-watcher-web installée dans Brave le 29/11
+(bucket `aw-watcher-web-brave_ARSLANE` ; un bucket orphelin `aw-watcher-web-brave` d'1 événement
+vide, sans effet). Seeds complétés (jeux, Novel-keepers).
+
+Reste : `deploy/windows/demarrer-wsl-au-login.ps1` (démarrage auto, jamais testé) et vérifier
+après un reboot que l'IP `auto` et l'écoute 0.0.0.0 tiennent.
 
 ## Prochaines étapes (phase 2, voir docs/cadrage.md)
 
