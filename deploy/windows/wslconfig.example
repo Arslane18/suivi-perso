@@ -1,7 +1,10 @@
-# À fusionner dans %UserProfile%\.wslconfig, puis `wsl --shutdown` dans PowerShell.
+# Contenu de %UserProfile%\.wslconfig, puis `wsl --shutdown` dans PowerShell.
 [wsl2]
-# WSL partage les ports de Windows : depuis WSL, localhost:5600 = ActivityWatch,
-# et depuis Windows, localhost:3000 = interface Dagster.
-networkingMode=mirrored
 # Ne pas éteindre la VM WSL quand aucun terminal n'est ouvert.
 vmIdleTimeout=-1
+
+# On reste en réseau NAT (par défaut). Le mode `networkingMode=mirrored` est écarté :
+# avec WSL 2.6/2.7, les connexions TCP de WSL vers 127.0.0.1 côté Windows échouent
+# (https://github.com/microsoft/WSL/issues/40343). En NAT :
+#   - WSL -> Windows : IP de la passerelle (AW_BASE_URL=auto dans .env)
+#   - Windows -> WSL : localhost:3000 fonctionne (localhostForwarding)

@@ -18,7 +18,8 @@ WAREHOUSE_PATH = DATA_DIR / "warehouse" / "suivi.duckdb"
 # Première journée à ingérer depuis ActivityWatch (AW garde tout l'historique en local).
 START_DATE = os.getenv("SUIVI_START_DATE", "2026-11-01")
 
-AW_BASE_URL = os.getenv("AW_BASE_URL", "http://localhost:5600")
+# "auto" = IP de Windows retrouvée depuis WSL (mode NAT) ; sinon une URL explicite.
+AW_BASE_URL = os.getenv("AW_BASE_URL", "auto")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DBT_PROJECT_DIR = REPO_ROOT / "dbt"

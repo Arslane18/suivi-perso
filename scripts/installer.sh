@@ -53,11 +53,16 @@ loginctl enable-linger "$USER" 2>/dev/null || sudo loginctl enable-linger "$USER
 ok "Services démarrés : systemctl --user status 'suivi-*'"
 
 # 5. Vérification ActivityWatch ---------------------------------------------
-if curl -fsS --max-time 3 "$AW_BASE_URL/api/0/info" >/dev/null; then
-  ok "ActivityWatch joignable sur $AW_BASE_URL"
+case "$AW_BASE_URL" in
+  *localhost*|*127.0.0.1:5600*)
+    warn "AW_BASE_URL=$AW_BASE_URL : en réseau NAT, mets AW_BASE_URL=auto dans .env puis 'make restart'.";;
+esac
+AW_URL="$("$UV" run --frozen python -c 'from suivi_perso.resources import resolve_base_url; import os; print(resolve_base_url(os.environ["AW_BASE_URL"]))')"
+if curl -fsS --max-time 3 "$AW_URL/api/0/info" >/dev/null; then
+  ok "ActivityWatch joignable sur $AW_URL"
 else
-  warn "ActivityWatch injoignable sur $AW_BASE_URL : vérifie qu'il tourne sous Windows
-  et que networkingMode=mirrored est dans %UserProfile%\\.wslconfig (voir README)."
+  warn "ActivityWatch injoignable sur $AW_URL. Côté Windows : lancer
+  deploy/windows/ouvrir-activitywatch-a-wsl.ps1 en administrateur, puis redémarrer ActivityWatch (voir README)."
 fi
 
 echo

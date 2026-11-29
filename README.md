@@ -12,7 +12,7 @@ ActivityWatch (PC Windows) → Dagster → lac Parquet → dbt + DuckDB, de bout
 Windows                              WSL2 (Ubuntu, systemd)
 ┌──────────────────┐   REST :5600    ┌────────────────────────────────────────────────────────┐
 │ ActivityWatch    │ ──────────────▶ │ Dagster                                                │
-│  window/afk/web  │  (mirrored)     │  raw_activitywatch_events  (1 partition / jour, Paris) │
+│  window/afk/web  │  (NAT, auto)    │  raw_activitywatch_events  (1 partition / jour, Paris) │
 └──────────────────┘                 │        │ écrit                                         │
                                      │        ▼                                               │
                                      │  ~/suivi-perso-data/lake/raw/activitywatch/            │
@@ -44,10 +44,25 @@ Windows                              WSL2 (Ubuntu, systemd)
 
 ### 1. Côté Windows (une seule fois)
 
-1. Fusionner [`deploy/windows/wslconfig.example`](deploy/windows/wslconfig.example) dans
-   `%UserProfile%\.wslconfig` (réseau `mirrored` : WSL voit `localhost:5600`).
-2. `wsl --shutdown` dans PowerShell.
-3. ActivityWatch doit tourner, avec l'extension `aw-watcher-web` dans le navigateur.
+WSL reste en **réseau NAT** (le mode par défaut). Le mode `mirrored` est écarté à cause d'un
+bug de WSL 2.6/2.7 : les connexions TCP de WSL vers `127.0.0.1` côté Windows n'aboutissent
+pas ([microsoft/WSL#40343](https://github.com/microsoft/WSL/issues/40343)).
+
+1. Remplacer le contenu de `%UserProfile%\.wslconfig` par celui de
+   [`deploy/windows/wslconfig.example`](deploy/windows/wslconfig.example), lancer
+   `wsl --shutdown`, puis rouvrir un terminal WSL (l'interface `vEthernet (WSL)` doit exister).
+2. ActivityWatch doit tourner, avec l'extension `aw-watcher-web` dans le navigateur.
+3. Dans **PowerShell en administrateur** :
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu\home\<toi>\suivi-perso\deploy\windows\ouvrir-activitywatch-a-wsl.ps1
+   ```
+   Le script fait écouter ActivityWatch sur `0.0.0.0` et n'autorise le port 5600 que sur
+   l'interface WSL (le réseau local reste fermé).
+4. Quitter ActivityWatch et le relancer normalement (pas en admin). Si Windows propose
+   d'autoriser l'accès réseau, cliquer sur **Annuler**.
+
+Côté code, `AW_BASE_URL=auto` retrouve l'IP de Windows (la passerelle de WSL) à chaque appel,
+car elle change à chaque redémarrage.
 
 ### 2. Côté WSL
 
