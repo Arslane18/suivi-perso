@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(make test)",
+      "Bash(make lint)",
+      "Bash(make fmt)",
+      "Bash(make dbt-build)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv run dbt parse:*)",
+      "Bash(uv run dbt compile:*)",
+      "Bash(uv run dbt ls:*)",
+      "Bash(uv run dagster definitions validate:*)",
+      "Bash(uv sync:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(systemctl --user status:*)",
+      "Bash(journalctl --user:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(~/suivi-perso-data/lake/raw/garmin/**)",
+      "Read(~/suivi-perso-data/**/*.fit)"
+    ]
+  }
+}
