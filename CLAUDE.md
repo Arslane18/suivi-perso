@@ -51,7 +51,9 @@ WSL2 Ubuntu (systemd) : Dagster daemon + webserver (services systemd --user)
   Europe/Paris), un fichier Parquet par partition réécrit en entier, écriture atomique
   (`.tmp` puis `replace`). Colonne `data` en JSON brut quand le schéma source varie.
 - **Pas de cron** : un sensor de rattrapage par source (voir `rattrapage_activitywatch`), qui
-  saute si la source est injoignable, et `run_key` daté pour retenter une fois par jour.
+  saute si la source est injoignable, et `run_key` daté pour retenter une fois par jour. Les
+  journées déjà tentées sont écartées avant la limite par passage (sinon les échecs bloquent
+  les suivantes) : réutiliser `journees_a_lancer`.
 - **dbt** : `stg_<source>__<entité>` (vues), `int_<source>__<...>` (vues), `fct_*`/`dim_*`
   (tables) dans `marts`. Sources Parquet via `meta.external_location` + `meta.dagster.asset_key`
   vers l'asset d'ingestion. Pas de `hive_types` avec accolades dans `external_location`
@@ -103,6 +105,10 @@ eux-mêmes le manifest dbt si `dbt/target/` est absent.
 - **Garmin** : partition = jour calendaire, et le sommeil d'un jour est la nuit qui se TERMINE ce
   jour-là (convention Garmin). La nuit de D-1 → D n'arrive donc qu'avec la partition D (ingérée
   le lendemain). `fct_sommeil_nuit.journee` est recalculée depuis l'heure de coucher (05:00).
+- **Garmin, réingestion** : un sommeil ou un résumé déjà rempli n'est jamais remplacé par une
+  réponse vide (404, 204, nuit vide) ; les activités suivent toujours la dernière réponse.
+- **Changement d'heure** : ne jamais calculer une durée avec des heures locales sans fuseau
+  (fausse d'une heure deux nuits par an) ; partir des horodatages GMT (`minutes_au_lit`).
 
 ## État au 29/11/2026
 
@@ -122,6 +128,28 @@ Garmin écrit et testé sur données synthétiques (sommeil, résumé quotidien,
 vraie API : il faut `make garmin-login`, recopier `deploy/dagster.yaml` (`make install`),
 `make restart`, puis vérifier les comptes (pas le contenu) des marts. Repli si l'API casse :
 export RGPD / fichiers FIT.
+
+## Points mineurs mis de côté (relecture du 30/11/2026)
+
+À traiter plus tard, non bloquants pour le merge de `feat/garmin` :
+
+- **Cas « aucun fichier Garmin » non testé** : dans la suite complète, `test_garmin.py` écrit des
+  Parquet avant `test_pipeline.py`, la branche vide de `stg_garmin__donnees` n'est donc pas
+  exercée. Ajouter un test avec un `SUIVI_DATA_DIR` sans Garmin, et neutraliser
+  `GARMIN_START_DATE` / `GARMIN_TOKENSTORE` dans `tests/conftest.py`.
+- **dbt retardé** : `dbt_apres_ingestion` attend qu'aucune ingestion ne soit en file ; un
+  rattrapage Garmin avec relances peut retarder la transformation d'ActivityWatch de plusieurs
+  heures.
+- **Métadonnée `sommeil_present`** : vraie même sans montre portée (DTO vide). Réutiliser
+  `_est_rempli` dans `assets/garmin.py`.
+- **Coût API** : 5 à 6 appels par journée (connexion comprise), pas 3. Corriger `.env.example`,
+  `config.py` et `docs/cadrage.md`.
+- **`make garmin-login`** : trace Python sur un 429 ou une coupure réseau pendant la
+  vérification des tokens existants (`scripts/garmin_login.py`).
+- **Doc** : le README n'explique pas l'activation de Garmin (`make garmin-login`,
+  `GARMIN_START_DATE`, `make install` puis `make restart`) ; la section « Phase 2 en cours »
+  ci-dessus nomme la branche et dit encore l'API réelle non validée (comptes des marts vérifiés
+  le 30/11).
 
 ## Prochaines étapes (phase 2, voir docs/cadrage.md)
 
