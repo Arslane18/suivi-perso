@@ -16,6 +16,10 @@ select
         to_timestamp(cast(nuit ->> 'sleepStartTimestampGMT' as bigint) / 1000))  as coucher_local,
     timezone('{{ var("timezone") }}',
         to_timestamp(cast(nuit ->> 'sleepEndTimestampGMT' as bigint) / 1000))    as lever_local,
+    -- Durée réelle, calculée en GMT : l'écart entre les heures locales est faux d'une
+    -- heure les nuits de changement d'heure.
+    (cast(nuit ->> 'sleepEndTimestampGMT' as bigint)
+        - cast(nuit ->> 'sleepStartTimestampGMT' as bigint)) / 1000     as au_lit_s,
     cast(nuit ->> 'sleepTimeSeconds' as integer)                        as sommeil_s,
     cast(nuit ->> 'deepSleepSeconds' as integer)                        as profond_s,
     cast(nuit ->> 'lightSleepSeconds' as integer)                       as leger_s,

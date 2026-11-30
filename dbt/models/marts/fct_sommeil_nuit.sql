@@ -6,6 +6,7 @@ select
     date_reveil,
     coucher_local                       as heure_coucher,
     lever_local                         as heure_lever,
+    round(au_lit_s / 60, 1)             as minutes_au_lit,
     round(sommeil_s / 60, 1)            as minutes_sommeil,
     round(profond_s / 60, 1)            as minutes_profond,
     round(leger_s / 60, 1)              as minutes_leger,

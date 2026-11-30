@@ -1,6 +1,6 @@
 """Bout en bout Garmin : faux relevés → Parquet → dbt build → marts."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 import dagster as dg
 import duckdb
@@ -10,10 +10,10 @@ from dagster_dbt import DbtCliResource
 from suivi_perso import config
 from suivi_perso.assets.activitywatch import raw_activitywatch_events
 from suivi_perso.assets.dbt import dbt_models, dbt_project
-from suivi_perso.assets.garmin import raw_garmin
+from suivi_perso.assets.garmin import ecrire_partition, raw_garmin
 from suivi_perso.resources import ActivityWatchResource
 from tests.fake_activitywatch import serve
-from tests.fake_garmin import JOURS, FauxGarmin
+from tests.fake_garmin import JOURS, NUIT_HEURE_HIVER, FauxGarmin, releve_synthetique
 
 
 @pytest.fixture(scope="module")
@@ -32,6 +32,7 @@ def entrepot():
         assert dg.materialize(
             [raw_garmin], partition_key=jour.isoformat(), resources={"garmin": FauxGarmin()}
         ).success
+    ecrire_partition(NUIT_HEURE_HIVER, releve_synthetique(NUIT_HEURE_HIVER), datetime.now(UTC))
 
     res = dg.materialize([dbt_models], resources={"dbt": DbtCliResource(project_dir=dbt_project)})
     assert res.success
@@ -55,6 +56,15 @@ def test_nuit_classique(entrepot):
         "from marts.fct_sommeil_nuit where date_reveil = '2026-11-10'"
     ).fetchone()
     assert row == (date(2026, 11, 9), "23:30", "07:00", 420.0, 90.0, 80)
+
+
+def test_nuit_du_passage_a_l_heure_d_hiver_dure_une_heure_de_plus(entrepot):
+    row = entrepot.execute(
+        "select strftime(heure_coucher, '%H:%M'), strftime(heure_lever, '%H:%M'), "
+        "minutes_au_lit, minutes_sommeil "
+        f"from marts.fct_sommeil_nuit where date_reveil = '{NUIT_HEURE_HIVER}'"
+    ).fetchone()
+    assert row == ("23:30", "07:30", 540.0, 520.0)
 
 
 def test_montre_pas_portee_absente_des_marts(entrepot):

@@ -14,6 +14,7 @@ Pas de cron fixe : le PC n'est pas forcément allumé à heure fixe. À la place
 """
 
 from datetime import datetime, timedelta
+from itertools import islice
 from zoneinfo import ZoneInfo
 
 import dagster as dg
@@ -35,6 +36,8 @@ DELAI_APRES_MINUIT = timedelta(hours=1)
 MAX_RUNS_PAR_TICK = 14
 # Journées Garmin déjà ingérées mais réingérées une fois par jour (synchro tardive).
 GARMIN_JOURS_REPRISE = 3
+# Tag posé par Dagster sur les runs lancés par un sensor.
+TAG_RUN_KEY = "dagster/run_key"
 
 ingestion_aw_job = dg.define_asset_job(
     "ingestion_activitywatch",
@@ -75,10 +78,12 @@ def journees_a_lancer(
     now: datetime,
     jours_reprise: int = 0,
 ) -> tuple[list[str], int]:
-    """Journées terminées à (ré)ingérer, hors runs en cours, et nb de manquantes.
+    """Journées terminées à (ré)ingérer maintenant, et nb de manquantes.
 
     Les manquantes passent en premier ; viennent ensuite les `jours_reprise`
-    dernières journées déjà faites (le run_key daté limite à une reprise par jour).
+    dernières journées déjà faites. Sont écartées les journées en cours et celles
+    déjà tentées aujourd'hui : Dagster ignorerait leur run_key, et elles prendraient
+    les places des suivantes (une série d'échecs bloquerait tout le rattrapage).
     """
     attendues = partitions.get_partition_keys(current_time=now - DELAI_APRES_MINUIT)
     faites = context.instance.get_materialized_partitions(asset_key)
@@ -91,16 +96,29 @@ def journees_a_lancer(
             filters=dg.RunsFilter(job_name=job_name, statuses=EN_COURS)
         )
     }
-    candidates = [p for p in manquantes + reprises if p not in en_cours]
-    return candidates[:MAX_RUNS_PAR_TICK], len(manquantes)
+    candidates = (
+        p
+        for p in manquantes + reprises
+        if p not in en_cours and not _deja_tentee(context, job_name, _cle_du_jour(p, now))
+    )
+    # islice : on n'interroge l'historique que jusqu'à remplir le passage.
+    return list(islice(candidates, MAX_RUNS_PAR_TICK)), len(manquantes)
+
+
+def _cle_du_jour(partition: str, now: datetime) -> str:
+    # run_key daté : une journée (en échec ou en reprise) est relancée au plus une fois par jour.
+    return f"{partition}@{now.date().isoformat()}"
+
+
+def _deja_tentee(context: dg.SensorEvaluationContext, job_name: str, run_key: str) -> bool:
+    filtres = dg.RunsFilter(job_name=job_name, tags={TAG_RUN_KEY: run_key})
+    return bool(context.instance.get_runs(filters=filtres, limit=1))
 
 
 def _demandes(partitions: list[str], now: datetime) -> dg.SensorResult:
-    # run_key daté : une journée (en échec ou en reprise) est relancée au plus une fois par jour.
-    aujourd_hui = now.date().isoformat()
     return dg.SensorResult(
         run_requests=[
-            dg.RunRequest(partition_key=p, run_key=f"{p}@{aujourd_hui}") for p in partitions
+            dg.RunRequest(partition_key=p, run_key=_cle_du_jour(p, now)) for p in partitions
         ]
     )
 
@@ -120,7 +138,9 @@ def rattrapage_activitywatch(
     if not nb_manquantes:
         return dg.SkipReason("Toutes les journées terminées sont ingérées.")
     if not a_lancer:
-        return dg.SkipReason(f"{nb_manquantes} journée(s) manquante(s), déjà en cours.")
+        return dg.SkipReason(
+            f"{nb_manquantes} journée(s) manquante(s), en cours ou déjà tentée(s) aujourd'hui."
+        )
     if not activitywatch.is_up():
         return dg.SkipReason("ActivityWatch injoignable, nouvel essai au prochain passage.")
     return _demandes(a_lancer, now)

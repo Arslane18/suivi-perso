@@ -18,9 +18,14 @@ import dagster as dg
 from garminconnect import (
     Garmin,
     GarminConnectAuthenticationError,
+    GarminConnectConnectionError,
     GarminConnectNotFoundError,
 )
 from garminconnect.client.tokens import token_file_path
+
+# Message de la lib quand le résumé revient vide (204 compris). Elle le signale comme une
+# erreur de connexion ; un test contre la vraie classe `Garmin` vérifie ce contrat.
+_RESUME_VIDE = "No data received from server"
 
 
 @dataclass(frozen=True)
@@ -42,6 +47,16 @@ def _ou_none(appel: Any, *args: Any) -> Any:
     try:
         return appel(*args)
     except GarminConnectNotFoundError:
+        return None
+
+
+def _resume_ou_none(client: Garmin, jour: str) -> dict[str, Any] | None:
+    """Résumé du jour, ou None s'il n'y en a pas. Les vraies erreurs remontent."""
+    try:
+        return _ou_none(client.get_user_summary, jour)
+    except GarminConnectConnectionError as err:
+        if str(err) != _RESUME_VIDE:
+            raise
         return None
 
 
@@ -72,11 +87,13 @@ class GarminResource(dg.ConfigurableResource):
 
     def releve_journee(self, jour: str) -> ReleveGarmin:
         client = self._client()
-        activites = _ou_none(client.get_activities_by_date, jour, jour) or []
+        # Pas de _ou_none ici : « aucune activité » est une liste vide. Une erreur (404
+        # compris) fait échouer le run au lieu d'effacer des activités déjà ingérées.
+        activites = client.get_activities_by_date(jour, jour) or []
         return ReleveGarmin(
             jour=jour,
             sommeil=_ou_none(client.get_sleep_data, jour),
-            resume_jour=_ou_none(client.get_user_summary, jour),
+            resume_jour=_resume_ou_none(client, jour),
             # L'API filtre sur la date de début locale : on revérifie pour ne garder
             # que les activités commencées ce jour-là (pas de doublon entre partitions).
             activites=[a for a in activites if str(a.get("startTimeLocal", "")).startswith(jour)],

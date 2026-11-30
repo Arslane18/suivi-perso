@@ -4,6 +4,8 @@ Aucune vraie donnée de santé ici (règle n°1 du CLAUDE.md). Scénario :
 - 10/11 : nuit 23:30 (le 9) → 07:00, course de 45 min à 18:00, montre portée ;
 - 11/11 : coucher à 01:30 APRÈS minuit (compte pour la journée du 10), stress inconnu (-1) ;
 - 12/11 : montre pas portée (sommeil vide, pas de résumé, pas d'activité).
+- 31/10/2027 : nuit du passage à l'heure d'hiver (9 h au lit, 8 h à l'horloge). Date
+  hors des partitions Dagster : le test de bout en bout l'écrit directement dans le lac.
 """
 
 from datetime import date, datetime
@@ -14,6 +16,7 @@ from suivi_perso.garmin_client import GarminResource, ReleveGarmin
 
 PARIS = ZoneInfo("Europe/Paris")
 JOURS = [date(2026, 11, 10), date(2026, 11, 11), date(2026, 11, 12)]
+NUIT_HEURE_HIVER = "2027-10-31"
 
 
 def _ms(dt: datetime) -> int:
@@ -87,6 +90,13 @@ def releve_synthetique(jour: str) -> ReleveGarmin:
             jour=jour,
             sommeil=_sommeil(jour, t(11, 1, 30), t(11, 8, 30), phases),
             resume_jour=_resume(jour, stress=-1),
+        )
+    if jour == NUIT_HEURE_HIVER:
+        coucher = datetime(2027, 10, 30, 23, 30, tzinfo=PARIS)
+        lever = datetime(2027, 10, 31, 7, 30, tzinfo=PARIS)
+        phases = {"deep": 6000, "light": 17400, "rem": 7800, "awake": 1200}
+        return ReleveGarmin(
+            jour=jour, sommeil=_sommeil(jour, coucher, lever, phases), resume_jour=None
         )
     # Montre pas portée : Garmin renvoie quand même un dailySleepDTO vide.
     vide = {"dailySleepDTO": {"id": None, "calendarDate": jour, "sleepTimeSeconds": None}}

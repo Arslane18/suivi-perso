@@ -5,7 +5,9 @@ contiennent que des comptes, jamais de valeurs.
 
 Une partition = une journée calendaire Garmin (Europe/Paris). Le sommeil d'une
 journée est la nuit qui se TERMINE ce jour-là (convention Garmin). Un seul
-fichier par partition, réécrit en entier : ingestion idempotente.
+fichier par partition, réécrit en entier : ingestion idempotente. Seule exception :
+un sommeil ou un résumé déjà rempli n'est jamais remplacé par une réponse vide (pour
+repartir de zéro, supprimer le fichier de la partition puis la rematérialiser).
 
 Layout : <lake>/raw/garmin/date=YYYY-MM-DD/garmin.parquet
 """
@@ -53,25 +55,59 @@ def partition_path(partition_key: str) -> Path:
     return config.raw_dir("garmin") / f"date={partition_key}" / "garmin.parquet"
 
 
-def ecrire_partition(partition_key: str, releve: ReleveGarmin, extracted_at: datetime) -> int:
-    lignes = releve_vers_lignes(releve)
-    jour = date.fromisoformat(partition_key)
-    table = pa.table(
-        {
-            "type_enregistrement": [t for t, _, _ in lignes],
-            "date_calendrier": [jour] * len(lignes),
-            "identifiant": [i for _, i, _ in lignes],
-            "data": [json.dumps(d, ensure_ascii=False) for _, _, d in lignes],
-            "extracted_at": [extracted_at] * len(lignes),
-        },
-        schema=RAW_SCHEMA,
-    )
+def _est_rempli(type_enregistrement: str, data: dict[str, Any] | None) -> bool:
+    """Vrai si un sommeil ou un résumé contient des mesures (mêmes critères que dbt)."""
+    if not data:
+        return False
+    if type_enregistrement == "sommeil":
+        return bool((data.get("dailySleepDTO") or {}).get("sleepTimeSeconds"))
+    return data.get("totalSteps") is not None
+
+
+def lignes_a_conserver(path: Path, releve: ReleveGarmin) -> list[dict[str, Any]]:
+    """Lignes déjà écrites qu'une réingestion ne doit pas effacer.
+
+    Concerne le sommeil et le résumé : s'ils étaient remplis et que l'API répond cette
+    fois vide (404, 204, nuit vide), la version précédente est gardée. Les activités
+    suivent toujours la dernière réponse, pour qu'une suppression se propage.
+    """
+    if not path.exists():
+        return []
+    nouveaux = {"sommeil": releve.sommeil, "resume_jour": releve.resume_jour}
+    vides = {t for t, data in nouveaux.items() if not _est_rempli(t, data)}
+    return [
+        ligne
+        for ligne in pq.ParquetFile(path).read().to_pylist()
+        if ligne["type_enregistrement"] in vides
+        and _est_rempli(ligne["type_enregistrement"], json.loads(ligne["data"]))
+    ]
+
+
+def ecrire_partition(
+    partition_key: str, releve: ReleveGarmin, extracted_at: datetime
+) -> tuple[int, list[str]]:
+    """Réécrit la partition ; renvoie le nb de lignes et les types repris de l'ancienne."""
     path = partition_path(partition_key)
+    conservees = lignes_a_conserver(path, releve)
+    types_conserves = [ligne["type_enregistrement"] for ligne in conservees]
+    jour = date.fromisoformat(partition_key)
+    nouvelles = [
+        {
+            "type_enregistrement": type_enregistrement,
+            "date_calendrier": jour,
+            "identifiant": identifiant,
+            "data": json.dumps(data, ensure_ascii=False),
+            "extracted_at": extracted_at,
+        }
+        for type_enregistrement, identifiant, data in releve_vers_lignes(releve)
+        if type_enregistrement not in types_conserves
+    ]
+    table = pa.Table.from_pylist(conservees + nouvelles, schema=RAW_SCHEMA)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".parquet.tmp")
     pq.write_table(table, tmp, compression="zstd")
     tmp.replace(path)  # écriture atomique
-    return table.num_rows
+    return table.num_rows, types_conserves
 
 
 @dg.asset(
@@ -90,11 +126,17 @@ def raw_garmin(context: dg.AssetExecutionContext, garmin: GarminResource) -> dg.
         # Inutile de retenter : il faut une action humaine.
         raise dg.Failure(description=str(err), allow_retries=False) from err
 
-    nb = ecrire_partition(context.partition_key, releve, datetime.now(UTC))
+    nb, conserves = ecrire_partition(context.partition_key, releve, datetime.now(UTC))
+    if conserves:
+        context.log.warning(
+            f"Garmin {context.partition_key} : réponse vide pour {', '.join(conserves)}, "
+            "version précédente conservée."
+        )
     context.log.info(f"Garmin {context.partition_key} : {nb} enregistrement(s) écrit(s).")
     return dg.MaterializeResult(
         metadata={
             "nb_enregistrements": nb,
+            "nb_conserves": len(conserves),
             "sommeil_present": releve.sommeil is not None,
             "nb_activites": len(releve.activites),
         }
