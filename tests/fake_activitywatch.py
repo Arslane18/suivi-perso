@@ -35,10 +35,10 @@ def build_dataset(days: list[date]) -> dict[str, dict]:
         def t(h: int, m: int = 0, d: date = d) -> datetime:
             return datetime(d.year, d.month, d.day, h, m, tzinfo=PARIS)
 
-        # 09:00-11:00 VS Code, 11:00-12:00 Chrome (YouTube 40 min puis GitHub 20 min)
+        # 09:00-11:00 VS Code, 11:00-12:00 Brave (YouTube 40 min puis GitHub 20 min)
         win += [
             _ev(i := i + 1, t(9), 120, {"app": "Code.exe", "title": "suivi-perso"}),
-            _ev(i := i + 1, t(11), 60, {"app": "chrome.exe", "title": "YouTube"}),
+            _ev(i := i + 1, t(11), 60, {"app": "brave.exe", "title": "YouTube"}),
             # Jeu de 23:00 à 00:30 le lendemain (traverse minuit)
             _ev(i := i + 1, t(23), 90, {"app": "EldenRing.exe", "title": "ELDEN RING"}),
         ]
@@ -97,7 +97,7 @@ def build_dataset(days: list[date]) -> dict[str, dict]:
             "meta": {"type": "afkstatus", "client": "aw-watcher-afk", "hostname": HOST},
             "events": afk,
         },
-        f"aw-watcher-web-chrome_{HOST}": {
+        f"aw-watcher-web-brave_{HOST}": {
             "meta": {
                 "type": "web.tab.current",
                 "client": "aw-client-web",

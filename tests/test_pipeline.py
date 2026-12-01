@@ -47,6 +47,7 @@ def test_definitions_chargent():
     defs.get_repository_def().get_all_jobs()  # lève si incohérent
     assert {s.name for s in defs.sensors} == {
         "rattrapage_activitywatch",
+        "rattrapage_garmin",
         "dbt_apres_ingestion",
     }
 

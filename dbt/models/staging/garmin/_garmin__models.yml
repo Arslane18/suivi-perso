@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: stg_garmin__donnees
+    description: Enregistrements Garmin bruts (JSON), vide tant que la source n'est pas alimentée.
+    columns:
+      - name: type_enregistrement
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["sommeil", "resume_jour", "activite"]
+      - name: date_calendrier
+        data_tests: [not_null]
+
+  - name: stg_garmin__sommeil
+    description: Nuit principale, indexée par le jour du réveil (convention Garmin).
+    columns:
+      - name: date_reveil
+        data_tests: [unique, not_null]
+      - name: coucher_local
+        data_tests: [not_null]
+
+  - name: stg_garmin__activites
+    description: Activités sportives enregistrées par la montre.
+    columns:
+      - name: activite_id
+        data_tests: [unique, not_null]
+      - name: debut_local
+        data_tests: [not_null]
+
+  - name: stg_garmin__resume_jour
+    description: Résumé quotidien (pas, FC de repos, intensité, body battery, stress).
+    columns:
+      - name: date_calendrier
+        data_tests: [unique, not_null]

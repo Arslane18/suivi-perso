@@ -23,7 +23,8 @@
     "deny": [
       "Read(./.env)",
       "Read(~/suivi-perso-data/lake/raw/garmin/**)",
-      "Read(~/suivi-perso-data/**/*.fit)"
+      "Read(~/suivi-perso-data/**/*.fit)",
+      "Read(~/suivi-perso-data/secrets/**)"
     ]
   }
 }

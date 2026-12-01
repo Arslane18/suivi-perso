@@ -48,6 +48,12 @@ _Dernière mise à jour : 29/11/2026. Copie de travail du cadrage tenu dans le p
 - **Temps actif** = fenêtre au premier plan ∩ présence (hors AFK) ; web = onglet actif ∩ navigateur au premier plan ∩ présence. Navigation privée exclue des marts.
 - Versions : Dagster 1.13, dagster-dbt 0.29, dbt-core 1.12, dbt-duckdb 1.11, DuckDB 2.0, Python 3.12.
 
+## Décisions de la phase 2 (Garmin)
+- **`python-garminconnect` ≥ 0.3.21** (n'utilise plus garth, tient compte du changement d'authentification de 2026). Connexion interactive une seule fois (`make garmin-login`, MFA géré) ; Dagster ne recharge que les tokens (`~/suivi-perso-data/secrets/garmin`, 0600), jamais le mot de passe.
+- **Une partition = un jour calendaire Garmin** ; trois appels par jour : sommeil, résumé quotidien, activités. JSON brut conservé dans le Parquet local.
+- **Rattrapage + reprise** : journées manquantes, plus les 3 derniers jours réingérés une fois par jour (synchronisation tardive de la montre). Une seule ingestion Garmin à la fois (limite de concurrence).
+- **Marts** : `fct_sommeil_nuit` (journée d'habitudes de l'heure de coucher), `fct_activite_sportive`, `fct_sante_jour` (jour calendaire, jours où la montre est portée).
+
 ## Restitution
 - **Exploration** : locale avec DuckDB UI (en lecture seule pour ne pas bloquer dbt), Jupyter, Evidence ; Metabase en Docker en option.
 - **Bilan hebdomadaire** : job Dagster le dimanche → mail HTML avec graphiques (via Amazon SES, pour pratiquer AWS) et/ou page Notion. Contient uniquement des agrégats.
@@ -62,7 +68,7 @@ _Dernière mise à jour : 29/11/2026. Copie de travail du cadrage tenu dans le p
 
 ## Feuille de route
 1. Socle local : WSL2 + Dagster + dbt + DuckDB + ActivityWatch PC, pipeline de bout en bout. **→ Code écrit, testé et poussé (29/11). Validation sur le PC en cours (réseau NAT, script pare-feu, `make install`).**
-2. Garmin, ActivityWatch Android, lecture (parsing des URL), saisie manuelle, outil d'exploration.
+2. Garmin, ActivityWatch Android, lecture (parsing des URL), saisie manuelle, outil d'exploration. **→ Garmin écrit et testé (29/11, branche `feat/garmin`), validation sur la vraie API à faire.**
 3. AWS : Terraform, Lambdas GitHub et musique → S3, synchronisation avec le PC.
 4. Bilan hebdomadaire (mail / Notion).
 5. Bonus CV : CI/CD GitHub Actions, tests de qualité des données, Snowflake ou Iceberg/Athena, Docker Compose.
