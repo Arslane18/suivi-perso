@@ -121,17 +121,17 @@ vide, sans effet). Seeds complétés (jeux, Novel-keepers).
 Reste : `deploy/windows/demarrer-wsl-au-login.ps1` (démarrage auto, jamais testé) et vérifier
 après un reboot que l'IP `auto` et l'écoute 0.0.0.0 tiennent.
 
-## Phase 2 en cours (branche `feat/garmin`)
+## Phase 2 : Garmin en place (release v0.1.0, 01/12/2026)
 
-Garmin écrit et testé sur données synthétiques (sommeil, résumé quotidien, activités →
-`fct_sommeil_nuit`, `fct_activite_sportive`, `fct_sante_jour`). Pas encore validé contre la
-vraie API : il faut `make garmin-login`, recopier `deploy/dagster.yaml` (`make install`),
-`make restart`, puis vérifier les comptes (pas le contenu) des marts. Repli si l'API casse :
-export RGPD / fichiers FIT.
+Garmin (sommeil, résumé quotidien, activités → `fct_sommeil_nuit`, `fct_activite_sportive`,
+`fct_sante_jour`) est mergé sur `main` et validé contre la vraie API (comptes des marts vérifiés
+le 30/11). Activation : `make garmin-login`, `make install`, `make restart`. Repli si l'API
+casse : export RGPD / fichiers FIT. Versions : tag `vX.Y.Z` + release GitHub, et monter
+`version` dans `pyproject.toml` avant de tagger. Prochaine release (0.2.0) : ActivityWatch Android.
 
 ## Points mineurs mis de côté (relecture du 30/11/2026)
 
-À traiter plus tard, non bloquants pour le merge de `feat/garmin` :
+À traiter plus tard, non bloquants (`feat/garmin` est mergée) :
 
 - **Cas « aucun fichier Garmin » non testé** : dans la suite complète, `test_garmin.py` écrit des
   Parquet avant `test_pipeline.py`, la branche vide de `stg_garmin__donnees` n'est donc pas
@@ -147,9 +147,7 @@ export RGPD / fichiers FIT.
 - **`make garmin-login`** : trace Python sur un 429 ou une coupure réseau pendant la
   vérification des tokens existants (`scripts/garmin_login.py`).
 - **Doc** : le README n'explique pas l'activation de Garmin (`make garmin-login`,
-  `GARMIN_START_DATE`, `make install` puis `make restart`) ; la section « Phase 2 en cours »
-  ci-dessus nomme la branche et dit encore l'API réelle non validée (comptes des marts vérifiés
-  le 30/11).
+  `GARMIN_START_DATE`, `make install` puis `make restart`).
 
 ## Prochaines étapes (phase 2, voir docs/cadrage.md)
 
