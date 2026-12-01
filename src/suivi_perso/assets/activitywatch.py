@@ -14,10 +14,10 @@ from typing import Any
 
 import dagster as dg
 import pyarrow as pa
-import pyarrow.parquet as pq
 
 from suivi_perso import config
 from suivi_perso.resources import ActivityWatchResource
+from suivi_perso.utils import chemin_partition, ecrire_parquet_atomique, parse_ts
 
 daily_partitions = dg.DailyPartitionsDefinition(
     start_date=config.START_DATE,
@@ -39,10 +39,6 @@ RAW_SCHEMA = pa.schema(
 )
 
 
-def _parse_ts(value: str) -> datetime:
-    return datetime.fromisoformat(value).astimezone(UTC)
-
-
 def clip_events(
     events: list[dict[str, Any]], start: datetime, end: datetime
 ) -> list[tuple[datetime, float, dict[str, Any]]]:
@@ -54,7 +50,7 @@ def clip_events(
     start_utc, end_utc = start.astimezone(UTC), end.astimezone(UTC)
     clipped = []
     for ev in events:
-        ev_start = _parse_ts(ev["timestamp"])
+        ev_start = parse_ts(ev["timestamp"])
         ev_end = ev_start + timedelta(seconds=float(ev.get("duration") or 0))
         overlaps = ev_start < end_utc and ev_end > start_utc
         instant_inside = ev_start == ev_end and start_utc <= ev_start < end_utc
@@ -65,7 +61,30 @@ def clip_events(
 
 
 def partition_path(partition_key: str) -> Path:
-    return config.raw_dir("activitywatch") / f"date={partition_key}" / "events.parquet"
+    return chemin_partition("activitywatch", partition_key, "events.parquet")
+
+
+def collecter_lignes_buckets(
+    activitywatch: ActivityWatchResource, start: datetime, end: datetime, extracted_at: datetime
+) -> tuple[dict[str, list], dict[str, int]]:
+    """Lignes brutes (colonnes de RAW_SCHEMA) de tous les buckets + nb d'événements par bucket."""
+    rows: dict[str, list] = {name: [] for name in RAW_SCHEMA.names}
+    per_bucket: dict[str, int] = {}
+    for bucket_id, bucket in activitywatch.list_buckets().items():
+        events = activitywatch.get_events(bucket_id, start, end)
+        clipped = clip_events(events, start, end)
+        per_bucket[bucket_id] = len(clipped)
+        for ts, duration, ev in clipped:
+            rows["bucket_id"].append(bucket_id)
+            rows["bucket_type"].append(bucket.get("type"))
+            rows["bucket_client"].append(bucket.get("client"))
+            rows["hostname"].append(bucket.get("hostname"))
+            rows["event_id"].append(ev.get("id"))
+            rows["event_ts"].append(ts)
+            rows["duration_s"].append(duration)
+            rows["data"].append(json.dumps(ev.get("data", {}), ensure_ascii=False))
+            rows["extracted_at"].append(extracted_at)
+    return rows, per_bucket
 
 
 @dg.asset(
@@ -81,31 +100,12 @@ def raw_activitywatch_events(
     context: dg.AssetExecutionContext, activitywatch: ActivityWatchResource
 ) -> dg.MaterializeResult:
     window = context.partition_time_window
-    extracted_at = datetime.now(UTC)
-
-    rows: dict[str, list] = {name: [] for name in RAW_SCHEMA.names}
-    per_bucket: dict[str, int] = {}
-    for bucket_id, bucket in activitywatch.list_buckets().items():
-        events = activitywatch.get_events(bucket_id, window.start, window.end)
-        clipped = clip_events(events, window.start, window.end)
-        per_bucket[bucket_id] = len(clipped)
-        for ts, duration, ev in clipped:
-            rows["bucket_id"].append(bucket_id)
-            rows["bucket_type"].append(bucket.get("type"))
-            rows["bucket_client"].append(bucket.get("client"))
-            rows["hostname"].append(bucket.get("hostname"))
-            rows["event_id"].append(ev.get("id"))
-            rows["event_ts"].append(ts)
-            rows["duration_s"].append(duration)
-            rows["data"].append(json.dumps(ev.get("data", {}), ensure_ascii=False))
-            rows["extracted_at"].append(extracted_at)
-
+    rows, per_bucket = collecter_lignes_buckets(
+        activitywatch, window.start, window.end, datetime.now(UTC)
+    )
     table = pa.table(rows, schema=RAW_SCHEMA)
     path = partition_path(context.partition_key)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".parquet.tmp")
-    pq.write_table(table, tmp, compression="zstd")
-    tmp.replace(path)  # écriture atomique : jamais de fichier à moitié écrit
+    ecrire_parquet_atomique(table, path)
 
     context.log.info(f"{table.num_rows} événements écrits dans {path}")
     return dg.MaterializeResult(

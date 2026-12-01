@@ -23,6 +23,7 @@ import pyarrow.parquet as pq
 
 from suivi_perso import config
 from suivi_perso.garmin_client import GarminNonConnecte, GarminResource, ReleveGarmin
+from suivi_perso.utils import chemin_partition, ecrire_parquet_atomique
 
 garmin_partitions = dg.DailyPartitionsDefinition(
     start_date=config.GARMIN_START_DATE,
@@ -52,7 +53,7 @@ def releve_vers_lignes(releve: ReleveGarmin) -> list[tuple[str, str, dict[str, A
 
 
 def partition_path(partition_key: str) -> Path:
-    return config.raw_dir("garmin") / f"date={partition_key}" / "garmin.parquet"
+    return chemin_partition("garmin", partition_key, "garmin.parquet")
 
 
 def _est_rempli(type_enregistrement: str, data: dict[str, Any] | None) -> bool:
@@ -103,10 +104,7 @@ def ecrire_partition(
         if type_enregistrement not in types_conserves
     ]
     table = pa.Table.from_pylist(conservees + nouvelles, schema=RAW_SCHEMA)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".parquet.tmp")
-    pq.write_table(table, tmp, compression="zstd")
-    tmp.replace(path)  # écriture atomique
+    ecrire_parquet_atomique(table, path)
     return table.num_rows, types_conserves
 
 

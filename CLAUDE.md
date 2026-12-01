@@ -36,7 +36,7 @@ WSL2 Ubuntu (systemd) : Dagster daemon + webserver (services systemd --user)
        staging → intermediate → marts   (+ seeds = référentiels)
 ```
 
-- `src/suivi_perso/` : `config.py` (tout vient de variables d'env), `resources.py` (client AW),
+- `src/suivi_perso/` : `config.py` (tout vient de variables d'env), `utils.py` (parse_ts, chemin de partition, écriture Parquet atomique), `resources.py` (client AW),
   `garmin_client.py` (ressource Garmin, tokens uniquement),
   `assets/` (une source = un module), `sensors.py` (orchestration), `definitions.py` (point d'entrée).
 - `dbt/` : projet dbt, `profiles.yml` versionné (chemin via `SUIVI_DATA_DIR`), schémas sans
