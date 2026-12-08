@@ -41,10 +41,10 @@ def entrepot():
     con.close()
 
 
-def test_coucher_apres_minuit_compte_pour_le_jour_meme(entrepot):
+def test_nuit_rattachee_au_jour_du_reveil_apres_un_coucher_tardif(entrepot):
     row = entrepot.execute(
         "select journee, strftime(heure_coucher, '%Y-%m-%d %H:%M'), minutes_sommeil "
-        "from marts.fct_sommeil_nuit where date_reveil = '2026-11-11'"
+        "from marts.fct_sommeil_nuit where journee = '2026-11-11'"
     ).fetchone()
     assert row == (date(2026, 11, 11), "2026-11-11 01:30", 400.0)
 
@@ -53,24 +53,24 @@ def test_nuit_classique(entrepot):
     row = entrepot.execute(
         "select journee, strftime(heure_coucher, '%H:%M'), strftime(heure_lever, '%H:%M'), "
         "minutes_sommeil, minutes_profond, score_sommeil "
-        "from marts.fct_sommeil_nuit where date_reveil = '2026-11-10'"
+        "from marts.fct_sommeil_nuit where journee = '2026-11-10'"
     ).fetchone()
-    assert row == (date(2026, 11, 9), "23:30", "07:00", 420.0, 90.0, 80)
+    assert row == (date(2026, 11, 10), "23:30", "07:00", 420.0, 90.0, 80)
 
 
 def test_nuit_du_passage_a_l_heure_d_hiver_dure_une_heure_de_plus(entrepot):
     row = entrepot.execute(
         "select strftime(heure_coucher, '%H:%M'), strftime(heure_lever, '%H:%M'), "
         "minutes_au_lit, minutes_sommeil "
-        f"from marts.fct_sommeil_nuit where date_reveil = '{NUIT_HEURE_HIVER}'"
+        f"from marts.fct_sommeil_nuit where journee = '{NUIT_HEURE_HIVER}'"
     ).fetchone()
     assert row == ("23:30", "07:30", 540.0, 520.0)
 
 
 def test_montre_pas_portee_absente_des_marts(entrepot):
-    for table, col in [("fct_sommeil_nuit", "date_reveil"), ("fct_sante_jour", "date_calendrier")]:
+    for table in ["fct_sommeil_nuit", "fct_sante_jour"]:
         n = entrepot.execute(
-            f"select count(*) from marts.{table} where {col} = '2026-11-12'"
+            f"select count(*) from marts.{table} where journee = '2026-11-12'"
         ).fetchone()[0]
         assert n == 0, table
 
@@ -86,6 +86,14 @@ def test_activite_en_heure_locale_sans_doublon(entrepot):
 def test_resume_jour_stress_inconnu_en_null(entrepot):
     row = entrepot.execute(
         "select pas, minutes_intensite_equivalentes, stress_moyen "
-        "from marts.fct_sante_jour where date_calendrier = '2026-11-11'"
+        "from marts.fct_sante_jour where journee = '2026-11-11'"
     ).fetchone()
     assert row == (10000, 50, None)
+
+
+def test_fc_repos_seulement_dans_la_sante_du_jour(entrepot):
+    tables = entrepot.execute(
+        "select table_name from information_schema.columns "
+        "where table_schema = 'marts' and column_name = 'fc_repos'"
+    ).fetchall()
+    assert tables == [("fct_sante_jour",)]
