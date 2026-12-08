@@ -4,10 +4,10 @@ brave.exe,navigateur,true
 code.exe,dev,false
 windowsterminal.exe,dev,false
 docker desktop.exe,dev,false
-steam.exe,gaming,false
-epicgameslauncher.exe,gaming,false
-battle.net.exe,gaming,false
-riotclientux.exe,gaming,false
+steam.exe,lanceur,false
+epicgameslauncher.exe,lanceur,false
+battle.net.exe,lanceur,false
+riotclientux.exe,lanceur,false
 leagueclientux.exe,gaming,false
 league of legends.exe,gaming,false
 discord.exe,social,false
@@ -21,8 +21,10 @@ shellexperiencehost.exe,systeme,false
 aion2.exe,gaming,false
 enshrouded.exe,gaming,false
 valorant-win64-shipping.exe,gaming,false
-riot client.exe,gaming,false
-stove.exe,gaming,false
+riot client.exe,lanceur,false
+stove.exe,lanceur,false
 ssr-stove-shield.exe,gaming,false
 claude.exe,dev,false
 aw-qt.exe,systeme,false
+steamwebhelper.exe,lanceur,false
+tftclient-win64-shipping.exe,gaming,false

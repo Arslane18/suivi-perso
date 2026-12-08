@@ -16,3 +16,14 @@ seeds:
     columns:
       - name: domaine
         data_tests: [unique, not_null]
+  - name: corrections_jeux
+    description: >
+      Exécutable → nom à chercher dans IGDB quand le titre de la fenêtre ne suffit pas.
+      Voir la métadonnée `a_verifier` de l'asset raw_igdb_jeux.
+    config:
+      column_types: {application_cle: varchar, nom_jeu: varchar}
+    columns:
+      - name: application_cle
+        data_tests: [unique, not_null]
+      - name: nom_jeu
+        data_tests: [not_null]

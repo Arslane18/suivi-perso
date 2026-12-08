@@ -23,6 +23,7 @@ from suivi_perso import config
 from suivi_perso.assets.activitywatch import daily_partitions, raw_activitywatch_events
 from suivi_perso.assets.dbt import dbt_models
 from suivi_perso.assets.garmin import garmin_partitions, raw_garmin
+from suivi_perso.assets.jeux import raw_igdb_jeux
 from suivi_perso.garmin_client import GarminResource
 from suivi_perso.resources import ActivityWatchResource
 
@@ -53,7 +54,8 @@ ingestion_garmin_job = dg.define_asset_job(
 
 dbt_job = dg.define_asset_job(
     "transformation_dbt",
-    selection=dg.AssetSelection.assets(dbt_models),
+    # Les nouveaux jeux sont reconnus juste avant la transformation.
+    selection=dg.AssetSelection.assets(raw_igdb_jeux, dbt_models),
 )
 
 INGESTIONS = [(RAW_AW_KEY, ingestion_aw_job), (RAW_GARMIN_KEY, ingestion_garmin_job)]

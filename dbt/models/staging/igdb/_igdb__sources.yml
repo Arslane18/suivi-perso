@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: igdb
+    description: >
+      Jeux reconnus (asset Dagster raw_igdb_jeux). Pas de tests sur la source : elle est
+      vide tant que les identifiants IGDB ne sont pas en place.
+    tables:
+      - name: jeux
+        description: Une ligne par exécutable cherché dans IGDB.
+        config:
+          meta:
+            external_location: >-
+              read_parquet('{{ env_var("SUIVI_DATA_DIR") }}/lake/raw/igdb/jeux.parquet')
+            dagster:
+              asset_key: ["raw_igdb_jeux"]
+
+models:
+  - name: stg_igdb__jeux
+    description: Exécutables reconnus comme des jeux.
+    columns:
+      - name: application_cle
+        data_tests: [unique, not_null]
+      - name: jeu_id
+        data_tests: [not_null]
