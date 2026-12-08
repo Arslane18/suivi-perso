@@ -27,3 +27,12 @@ seeds:
         data_tests: [unique, not_null]
       - name: nom_jeu
         data_tests: [not_null]
+  - name: genres_jeux
+    description: >
+      Genre de chaque jeu, écrit à la main. `nom_jeu` = nom exact dans dim_jeu.
+      Un genre vide ou un jeu absent donne « à classer ».
+    config:
+      column_types: {nom_jeu: varchar, genre: varchar}
+    columns:
+      - name: nom_jeu
+        data_tests: [unique, not_null]

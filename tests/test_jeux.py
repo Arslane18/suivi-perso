@@ -20,6 +20,8 @@ from suivi_perso.assets.activitywatch import (
 )
 from suivi_perso.assets.dbt import dbt_models, dbt_project
 from suivi_perso.assets.jeux import (
+    SCHEMA_JEUX,
+    _ligne,
     candidats_jeux,
     chemin_jeux,
     choisir_jeu,
@@ -199,6 +201,12 @@ def test_les_lanceurs_ne_sont_pas_du_temps_de_jeu():
     assert categories["tftclient-win64-shipping.exe"] == "gaming"
 
 
+def _ajouter_au_cache(application: str, jeu: dict) -> None:
+    ligne = _ligne(application, jeu["name"], jeu, datetime(2026, 11, 22, tzinfo=UTC))
+    lignes = [*pq.read_table(chemin_jeux()).to_pylist(), ligne]
+    pq.write_table(pa.Table.from_pylist(lignes, schema=SCHEMA_JEUX), chemin_jeux())
+
+
 @pytest.fixture(scope="module")
 def entrepot():
     server, url = serve([date(2026, 11, 21)])
@@ -209,6 +217,7 @@ def entrepot():
     ).success
     server.shutdown()
     _lancer(FauxIgdb())
+    _ajouter_au_cache("valorant.exe", _jeu(3, "Valorant", ["Shooter", "Tactical"]))
     assert dg.materialize(
         [dbt_models], resources={"dbt": DbtCliResource(project_dir=dbt_project)}
     ).success
@@ -218,16 +227,29 @@ def entrepot():
     chemin_jeux().unlink()  # test_pipeline attend EldenRing.exe inconnu
 
 
-def test_temps_de_jeu_par_genre(entrepot):
-    rows = entrepot.execute(
-        "select j.nom_jeu, g.genre, f.minutes_actives from marts.fct_temps_jeu_jour f "
-        "join marts.dim_jeu j using (jeu_id) join marts.pont_jeu_genre g using (jeu_id) "
-        "where f.journee = '2026-11-21' order by g.genre"
+def _genre_du_referentiel(nom_jeu: str) -> str:
+    """Lu dans le vrai référentiel, que l'utilisateur modifie librement."""
+    with (config.DBT_PROJECT_DIR / "seeds" / "genres_jeux.csv").open(encoding="utf-8") as f:
+        genres = {r["nom_jeu"]: r["genre"] for r in csv.DictReader(f)}
+    return genres.get(nom_jeu) or "à classer"
+
+
+def test_genre_choisi_dans_le_referentiel(entrepot):
+    genres = entrepot.execute(
+        "select nom_jeu, genre, genres_igdb from marts.dim_jeu order by nom_jeu"
     ).fetchall()
-    assert rows == [
-        ("Elden Ring", "Adventure", 60.0),
-        ("Elden Ring", "Role-playing (RPG)", 60.0),
+    assert genres == [
+        ("Elden Ring", "à classer", "Role-playing (RPG), Adventure"),
+        ("Valorant", _genre_du_referentiel("Valorant"), "Shooter, Tactical"),
     ]
+
+
+def test_un_seul_genre_par_jeu_donc_le_temps_n_est_pas_repete(entrepot):
+    rows = entrepot.execute(
+        "select j.genre, sum(f.minutes_actives) from marts.fct_temps_jeu_jour f "
+        "join marts.dim_jeu j using (jeu_id) where f.journee = '2026-11-21' group by 1"
+    ).fetchall()
+    assert rows == [("à classer", 60.0)]
 
 
 def test_jeu_reconnu_compte_dans_le_temps_de_jeu(entrepot):
