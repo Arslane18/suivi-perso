@@ -12,6 +12,8 @@ clean-targets: ["target", "dbt_packages"]
 
 vars:
   timezone: "{{ env_var('SUIVI_TIMEZONE', 'Europe/Paris') }}"
+  # Premier jour de dim_calendrier : doit précéder la plus ancienne donnée ingérée.
+  date_debut_calendrier: "2020-01-01"
 
 models:
   suivi_perso:

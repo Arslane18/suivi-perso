@@ -90,3 +90,34 @@ def test_application_inconnue_en_autre(entrepot):
         "where application = 'EldenRing.exe' limit 1"
     ).fetchone()[0]
     assert cat == "autre"
+
+
+def test_calendrier_sans_trou_ni_doublon(entrepot):
+    nb, distincts, attendus = entrepot.execute(
+        "select count(*), count(distinct journee), "
+        "date_diff('day', min(journee), max(journee)) + 1 from marts.dim_calendrier"
+    ).fetchone()
+    assert nb == distincts == attendus
+
+
+def test_calendrier_attributs_d_une_journee(entrepot):
+    row = entrepot.execute(
+        "select nom_jour, jour_semaine, est_weekend, nom_mois, annee_iso, semaine_iso "
+        "from marts.dim_calendrier where journee = '2027-01-01'"
+    ).fetchone()
+    # Le 1er janvier 2027 appartient encore à la semaine ISO 53 de 2026.
+    assert row == ("vendredi", 5, False, "janvier", 2026, 53)
+
+
+def test_calendrier_jours_feries_francais(entrepot):
+    feries = dict(
+        entrepot.execute(
+            "select strftime(journee, '%m-%d'), nom_jour_ferie from marts.dim_calendrier "
+            "where annee = 2026 and est_jour_ferie"
+        ).fetchall()
+    )
+    assert len(feries) == 11
+    assert feries["04-06"] == "Lundi de Pâques"
+    assert feries["05-14"] == "Ascension"
+    assert feries["05-25"] == "Lundi de Pentecôte"
+    assert feries["11-11"] == "Armistice 1918"

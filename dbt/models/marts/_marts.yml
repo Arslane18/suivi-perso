@@ -11,7 +11,12 @@ models:
             column_name: "journee || '|' || hostname"
     columns:
       - name: journee
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
       - name: minutes_actives
         data_tests: [not_null]
 
@@ -20,12 +25,24 @@ models:
     columns:
       - name: categorie
         data_tests: [not_null]
+      - name: journee
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
 
   - name: fct_temps_web_domaine_jour
     description: Temps web actif (navigateur au premier plan) par domaine et par journée, hors navigation privée.
     columns:
       - name: domaine
         data_tests: [not_null]
+      - name: journee
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
 
   - name: fct_sommeil_nuit
     description: >
@@ -33,9 +50,20 @@ models:
       l'heure de coucher ; `date_reveil` = jour calendaire du réveil (clé).
     columns:
       - name: date_reveil
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
       - name: journee
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
       - name: minutes_sommeil
         data_tests: [not_null]
 
@@ -45,7 +73,12 @@ models:
       - name: activite_id
         data_tests: [unique, not_null]
       - name: journee
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
 
   - name: fct_sante_jour
     description: >
@@ -53,4 +86,18 @@ models:
       sur le jour calendaire (minuit → minuit), uniquement les jours où la montre est portée.
     columns:
       - name: date_calendrier
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
+
+  - name: dim_calendrier
+    description: >
+      Une ligne par jour : année, mois, semaine ISO, jour de la semaine, week-end et jours
+      fériés français (métropole). Axe commun de tous les faits.
+    columns:
+      - name: journee
         data_tests: [unique, not_null]

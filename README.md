@@ -114,6 +114,7 @@ duckdb -readonly ~/suivi-perso-data/warehouse/suivi.duckdb -ui
 |              | `stg_activitywatch__web`         | Onglet actif, domaine extrait                    |
 | intermediate | `int_activitywatch__fenetres_actives` | Fenêtres ∩ présence, catégorisées          |
 |              | `int_activitywatch__web_actif`   | Web ∩ navigateur au premier plan ∩ présence      |
+| marts        | `dim_calendrier`                 | 1 ligne / jour : semaine, week-end, fériés       |
 | marts        | `fct_journee_pc`                 | 1 ligne / jour : début, fin, minutes par usage   |
 |              | `fct_temps_ecran_app_jour`       | Minutes par application                          |
 |              | `fct_temps_web_domaine_jour`     | Minutes par domaine (hors navigation privée)     |
