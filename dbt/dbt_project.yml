@@ -12,9 +12,6 @@ clean-targets: ["target", "dbt_packages"]
 
 vars:
   timezone: "{{ env_var('SUIVI_TIMEZONE', 'Europe/Paris') }}"
-  # Une « journée » d'habitudes va de 05:00 à 05:00 : se coucher à 1h du matin
-  # compte pour la veille.
-  heure_bascule_journee: 5
 
 models:
   suivi_perso:

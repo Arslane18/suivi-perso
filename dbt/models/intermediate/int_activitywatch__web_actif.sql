@@ -26,7 +26,7 @@ intersection as (
 select
     i.*,
     epoch(i.fin_local - i.debut_local)                      as duree_s,
-    cast(i.debut_local - interval ({{ var('heure_bascule_journee') }}) hour as date) as journee,
+    cast(i.debut_local as date) as journee,
     coalesce(d.categorie, 'autre')                          as categorie
 from intersection as i
 left join {{ ref('categories_domaines') }} as d

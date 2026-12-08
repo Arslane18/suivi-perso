@@ -58,7 +58,7 @@ WSL2 Ubuntu (systemd) : Dagster daemon + webserver (services systemd --user)
   (tables) dans `marts`. Sources Parquet via `meta.external_location` + `meta.dagster.asset_key`
   vers l'asset d'ingestion. Pas de `hive_types` avec accolades dans `external_location`
   (conflit avec le `format_map` de dbt-duckdb) : caster dans le staging.
-- **Journée d'habitudes = 05:00 → 05:00** (`var('heure_bascule_journee')`).
+- **Journée = minuit → minuit** (Europe/Paris), pour toutes les sources.
 - **Temps actif** = intervalle ∩ présence (not-afk) ; web = onglet ∩ navigateur au premier plan
   ∩ présence. Navigation privée exclue des marts.
 - Tests : chaque comportement métier a un test dans `tests/` avec données synthétiques
@@ -104,7 +104,7 @@ eux-mêmes le manifest dbt si `dbt/target/` est absent.
   tests dbt directement sur une telle source.
 - **Garmin** : partition = jour calendaire, et le sommeil d'un jour est la nuit qui se TERMINE ce
   jour-là (convention Garmin). La nuit de D-1 → D n'arrive donc qu'avec la partition D (ingérée
-  le lendemain). `fct_sommeil_nuit.journee` est recalculée depuis l'heure de coucher (05:00).
+  le lendemain). `fct_sommeil_nuit.journee` est le jour calendaire de l'heure de coucher.
 - **Garmin, réingestion** : un sommeil ou un résumé déjà rempli n'est jamais remplacé par une
   réponse vide (404, 204, nuit vide) ; les activités suivent toujours la dernière réponse.
 - **Changement d'heure** : ne jamais calculer une durée avec des heures locales sans fuseau

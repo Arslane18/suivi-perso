@@ -57,7 +57,8 @@ def test_fichier_par_partition(entrepot):
 
 
 def test_journee_complete(entrepot):
-    # Journée du 11 : dev 120, navigateur 50 (11:00-11:50 présent), jeu 90 (23:00-00:30)
+    # Journée du 11 : dev 120, navigateur 50 (11:00-11:50 présent),
+    # jeu 90 (00:00-00:30 de la soirée du 10, puis 23:00-minuit)
     row = entrepot.execute(
         "select minutes_actives, minutes_dev, minutes_navigateur, minutes_youtube "
         "from marts.fct_journee_pc where journee = '2026-11-11'"
@@ -65,12 +66,13 @@ def test_journee_complete(entrepot):
     assert row == (260.0, 120.0, 50.0, 40.0)
 
 
-def test_jeu_apres_minuit_compte_pour_la_veille(entrepot):
-    derniere = entrepot.execute(
-        "select strftime(derniere_activite, '%Y-%m-%d %H:%M') "
+def test_jeu_a_cheval_sur_minuit_est_reparti_entre_les_deux_journees(entrepot):
+    bornes = entrepot.execute(
+        "select strftime(premiere_activite, '%Y-%m-%d %H:%M'), "
+        "strftime(derniere_activite, '%Y-%m-%d %H:%M') "
         "from marts.fct_journee_pc where journee = '2026-11-11'"
-    ).fetchone()[0]
-    assert derniere == "2026-11-12 00:30"
+    ).fetchone()
+    assert bornes == ("2026-11-11 00:00", "2026-11-12 00:00")
 
 
 def test_onglet_en_arriere_plan_ignore(entrepot):
