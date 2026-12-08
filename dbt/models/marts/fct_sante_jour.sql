@@ -1,6 +1,6 @@
 -- Une ligne par jour calendaire (minuit → minuit) où la montre a été portée.
 select
-    date_calendrier,
+    date_calendrier                                                as journee,
     pas,
     fc_repos,
     minutes_intensite_moderee,
