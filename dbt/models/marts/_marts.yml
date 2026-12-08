@@ -3,8 +3,8 @@ version: 2
 models:
   - name: fct_journee_pc
     description: >
-      Une ligne par journée (05:00 → 05:00) et par PC. `derniere_activite` donne
-      l'heure de fin d'utilisation du PC, `minutes_*` le temps actif hors AFK.
+      Une ligne par journée (minuit → minuit) et par PC. `premiere_activite` et
+      `derniere_activite` bornent l'usage du PC ce jour-là, `minutes_*` = temps actif hors AFK.
     data_tests:
       - unique:
           arguments:
@@ -29,7 +29,7 @@ models:
 
   - name: fct_sommeil_nuit
     description: >
-      Une ligne par nuit (Garmin). `journee` = journée d'habitudes (05:00 → 05:00) de
+      Une ligne par nuit (Garmin). `journee` = jour calendaire de
       l'heure de coucher ; `date_reveil` = jour calendaire du réveil (clé).
     columns:
       - name: date_reveil
@@ -40,7 +40,7 @@ models:
         data_tests: [not_null]
 
   - name: fct_activite_sportive
-    description: Une ligne par activité sportive Garmin, rattachée à la journée d'habitudes de son début.
+    description: Une ligne par activité sportive Garmin, rattachée au jour de son début.
     columns:
       - name: activite_id
         data_tests: [unique, not_null]

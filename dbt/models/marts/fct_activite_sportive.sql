@@ -1,8 +1,8 @@
--- Une ligne par activité sportive, rattachée à la journée d'habitudes de son début.
+-- Une ligne par activité sportive, rattachée au jour de son début.
 -- Le nom libre de l'activité reste en staging (il peut contenir un lieu).
 select
     activite_id,
-    cast(debut_local - interval ({{ var('heure_bascule_journee') }}) hour as date) as journee,
+    cast(debut_local as date) as journee,
     debut_local,
     type_activite,
     round(duree_s / 60, 1)                      as minutes,

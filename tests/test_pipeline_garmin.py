@@ -41,12 +41,12 @@ def entrepot():
     con.close()
 
 
-def test_coucher_apres_minuit_compte_pour_la_veille(entrepot):
+def test_coucher_apres_minuit_compte_pour_le_jour_meme(entrepot):
     row = entrepot.execute(
         "select journee, strftime(heure_coucher, '%Y-%m-%d %H:%M'), minutes_sommeil "
         "from marts.fct_sommeil_nuit where date_reveil = '2026-11-11'"
     ).fetchone()
-    assert row == (date(2026, 11, 10), "2026-11-11 01:30", 400.0)
+    assert row == (date(2026, 11, 11), "2026-11-11 01:30", 400.0)
 
 
 def test_nuit_classique(entrepot):

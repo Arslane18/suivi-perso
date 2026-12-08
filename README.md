@@ -34,8 +34,8 @@ Windows                              WSL2 (Ubuntu, systemd)
   `rattrapage_activitywatch` vérifie toutes les 15 min quelles journées terminées manquent et
   les ingère (14 au maximum par passage). Il attend si ActivityWatch ne répond pas.
   `dbt_apres_ingestion` lance ensuite **un seul** `dbt build` par lot.
-- **Journée d'habitudes = 05:00 → 05:00** (`heure_bascule_journee` dans `dbt_project.yml`) :
-  une partie de jeu qui finit à 0h30 compte pour la veille.
+- **Journée = minuit → minuit** (Europe/Paris) : une partie de jeu de 23h à 0h30 est répartie
+  entre les deux journées.
 - **Temps actif = temps réel** : fenêtre au premier plan ∩ présence (hors AFK). Pour le web,
   on ajoute la condition « navigateur au premier plan » : un onglet YouTube ouvert derrière
   un jeu ne compte pas.

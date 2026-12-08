@@ -1,5 +1,4 @@
--- Une ligne par jour calendaire où la montre a été portée (le résumé Garmin est
--- calculé de minuit à minuit, pas sur la journée d'habitudes 05:00 → 05:00).
+-- Une ligne par jour calendaire (minuit → minuit) où la montre a été portée.
 select
     date_calendrier,
     pas,

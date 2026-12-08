@@ -1,8 +1,8 @@
--- Une ligne par nuit. `journee` = journée d'habitudes (05:00 → 05:00) de l'heure de
--- coucher : se coucher à 1h30 le 11 compte pour la soirée du 10.
--- Clé : `date_reveil` (une nuit blanche peut donner deux nuits sur la même `journee`).
+-- Une ligne par nuit. `journee` = jour calendaire de l'heure de coucher.
+-- Clé : `date_reveil` (deux nuits peuvent partager la même `journee` : coucher à
+-- 00:30 puis à 23:30 le même jour).
 select
-    cast(coucher_local - interval ({{ var('heure_bascule_journee') }}) hour as date) as journee,
+    cast(coucher_local as date) as journee,
     date_reveil,
     coucher_local                       as heure_coucher,
     lever_local                         as heure_lever,

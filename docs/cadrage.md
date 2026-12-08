@@ -44,7 +44,7 @@ _Dernière mise à jour : 29/11/2026. Copie de travail du cadrage tenu dans le p
 - **Réseau WSL : NAT (par défaut), pas `mirrored`** (29/11). Le mode mirrored casse les connexions TCP de WSL vers `127.0.0.1` côté Windows sur WSL 2.6.3 (microsoft/WSL#40343, non corrigé). ActivityWatch écoute sur `0.0.0.0`, avec une règle de pare-feu limitée à l'interface `vEthernet (WSL)`. Le code retrouve l'IP de Windows depuis la passerelle WSL (`AW_BASE_URL=auto`), car elle change à chaque démarrage. `localhost:3000` reste accessible depuis Windows. Tâche planifiée Windows pour démarrer WSL à l'ouverture de session.
 - **Ingestion** : une partition = une journée civile Europe/Paris, un fichier Parquet réécrit en entier (idempotent), événements découpés aux bornes de la journée.
 - **Pas de cron** : sensor de rattrapage toutes les 15 min (journées terminées manquantes, 14 au maximum par passage, saut si ActivityWatch est injoignable) ; un seul `dbt build` par lot d'ingestion.
-- **Journée d'habitudes = 05:00 → 05:00** : une activité après minuit compte pour la veille.
+- **Journée = minuit → minuit** (Europe/Paris), la même pour toutes les sources. Remplace la journée 05:00 → 05:00 (08/12), jugée peu cohérente.
 - **Temps actif** = fenêtre au premier plan ∩ présence (hors AFK) ; web = onglet actif ∩ navigateur au premier plan ∩ présence. Navigation privée exclue des marts.
 - Versions : Dagster 1.13, dagster-dbt 0.29, dbt-core 1.12, dbt-duckdb 1.11, DuckDB 2.0, Python 3.12.
 

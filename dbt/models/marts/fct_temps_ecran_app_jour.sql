@@ -1,4 +1,4 @@
--- Temps actif par application et par journée (journée = 05:00 → 05:00).
+-- Temps actif par application et par journée (journée = minuit → minuit).
 select
     journee,
     hostname,
