@@ -30,6 +30,9 @@ GARMIN_TOKENSTORE = Path(
     os.getenv("GARMIN_TOKENSTORE", DATA_DIR / "secrets" / "garmin")
 ).expanduser()
 
+# IGDB : identifiant et secret de l'application Twitch, jamais dans le dépôt.
+IGDB_SECRETS = Path(os.getenv("IGDB_SECRETS", DATA_DIR / "secrets" / "igdb.env")).expanduser()
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DBT_PROJECT_DIR = REPO_ROOT / "dbt"
 

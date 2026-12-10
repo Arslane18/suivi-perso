@@ -92,3 +92,31 @@ models:
     columns:
       - name: journee
         data_tests: [unique, not_null]
+
+  - name: dim_jeu
+    description: Une ligne par jeu reconnu dans IGDB, avec son genre unique.
+    columns:
+      - name: jeu_id
+        data_tests: [unique, not_null]
+      - name: nom_jeu
+        data_tests: [not_null]
+      - name: genre
+        data_tests: [not_null]
+
+  - name: fct_temps_jeu_jour
+    description: Temps de jeu actif par journée, PC et jeu.
+    columns:
+      - name: journee
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
+      - name: jeu_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_jeu')
+                field: jeu_id

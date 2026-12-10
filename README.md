@@ -40,6 +40,23 @@ Windows                              WSL2 (Ubuntu, systemd)
   on ajoute la condition « navigateur au premier plan » : un onglet YouTube ouvert derrière
   un jeu ne compte pas.
 
+## Reconnaissance des jeux (IGDB)
+
+Créer une application sur <https://dev.twitch.tv/console>, puis un fichier
+`~/suivi-perso-data/secrets/igdb.env` (`chmod 600`) :
+
+```
+IGDB_CLIENT_ID=...
+IGDB_CLIENT_SECRET=...
+```
+
+Seul le titre de fenêtre d'un jeu probable est envoyé à IGDB. Un jeu non reconnu apparaît
+dans la métadonnée `a_verifier` de l'asset `raw_igdb_jeux` : ajouter une ligne dans
+`dbt/seeds/corrections_jeux.csv`.
+
+Le genre de chaque jeu s'écrit à la main dans `dbt/seeds/genres_jeux.csv` (un seul par jeu).
+`dbt build` avertit tant qu'un jeu reconnu n'en a pas.
+
 ## Installation (WSL2)
 
 ### 1. Côté Windows (une seule fois)
@@ -114,6 +131,8 @@ duckdb -readonly ~/suivi-perso-data/warehouse/suivi.duckdb -ui
 |              | `stg_activitywatch__web`         | Onglet actif, domaine extrait                    |
 | intermediate | `int_activitywatch__fenetres_actives` | Fenêtres ∩ présence, catégorisées          |
 |              | `int_activitywatch__web_actif`   | Web ∩ navigateur au premier plan ∩ présence      |
+| marts        | `dim_jeu`                        | 1 ligne / jeu reconnu, avec son genre            |
+| marts        | `fct_temps_jeu_jour`             | temps de jeu par jour et par jeu                 |
 | marts        | `dim_calendrier`                 | 1 ligne / jour : semaine, week-end, fériés       |
 | marts        | `fct_journee_pc`                 | 1 ligne / jour : début, fin, minutes par usage   |
 |              | `fct_temps_ecran_app_jour`       | Minutes par application                          |
