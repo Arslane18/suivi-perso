@@ -4,15 +4,13 @@
 select
     application_cle,
     jeu_id,
-    nom_jeu,
-    genres
+    nom_jeu
 from {{ src }}
 where statut = 'trouve'
 {% else %}
 select
     cast(null as varchar)       as application_cle,
     cast(null as bigint)        as jeu_id,
-    cast(null as varchar)       as nom_jeu,
-    cast(null as varchar[])     as genres
+    cast(null as varchar)       as nom_jeu
 where false
 {% endif %}

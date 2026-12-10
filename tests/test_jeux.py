@@ -236,11 +236,11 @@ def _genre_du_referentiel(nom_jeu: str) -> str:
 
 def test_genre_choisi_dans_le_referentiel(entrepot):
     genres = entrepot.execute(
-        "select nom_jeu, genre, genres_igdb from marts.dim_jeu order by nom_jeu"
+        "select * exclude (jeu_id) from marts.dim_jeu order by nom_jeu"
     ).fetchall()
     assert genres == [
-        ("Elden Ring", "à classer", "Role-playing (RPG), Adventure"),
-        ("Valorant", _genre_du_referentiel("Valorant"), "Shooter, Tactical"),
+        ("Elden Ring", "à classer"),
+        ("Valorant", _genre_du_referentiel("Valorant")),
     ]
 
 
