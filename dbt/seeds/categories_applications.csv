@@ -28,3 +28,12 @@ claude.exe,dev,false
 aw-qt.exe,systeme,false
 steamwebhelper.exe,lanceur,false
 tftclient-win64-shipping.exe,gaming,false
+chrome,navigateur,true
+nothing launcher,systeme,false
+discord,social,false
+instagram,social,false
+snapchat,social,false
+linkedin,social,false
+messages,social,false
+deezer,musique,false
+spotify,musique,false

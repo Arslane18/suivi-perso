@@ -1,13 +1,14 @@
 -- Temps web réellement actif : onglet actif ∩ navigateur au premier plan ∩ présence.
 -- Sans ce filtre, un onglet YouTube resté ouvert derrière un jeu compterait.
 with navigateur_actif as (
-    select hostname, debut_local, fin_local
+    select appareil, hostname, debut_local, fin_local
     from {{ ref('int_activitywatch__fenetres_actives') }}
     where est_navigateur
 ),
 
 intersection as (
     select
+        w.appareil,
         w.hostname,
         w.url,
         w.titre,
@@ -18,7 +19,8 @@ intersection as (
         least(w.fin_local, n.fin_local)        as fin_local
     from {{ ref('stg_activitywatch__web') }} as w
     inner join navigateur_actif as n
-        on  w.hostname = n.hostname
+        on  w.appareil = n.appareil
+        and w.hostname = n.hostname
         and w.debut_local < n.fin_local
         and w.fin_local   > n.debut_local
 )

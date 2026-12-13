@@ -21,15 +21,18 @@ import dagster as dg
 
 from suivi_perso import config
 from suivi_perso.assets.activitywatch import raw_activitywatch_events
+from suivi_perso.assets.activitywatch_android import raw_activitywatch_android_events
 from suivi_perso.assets.dbt import dbt_models
 from suivi_perso.assets.garmin import raw_garmin
 from suivi_perso.assets.jeux import raw_igdb_jeux
 from suivi_perso.partitions import daily_partitions, garmin_partitions
 from suivi_perso.sources.activitywatch import ActivityWatchResource
+from suivi_perso.sources.activitywatch_android import AndroidSyncResource
 from suivi_perso.sources.garmin import GarminResource
 
 RAW_AW_KEY = raw_activitywatch_events.key
 RAW_GARMIN_KEY = raw_garmin.key
+RAW_ANDROID_KEY = raw_activitywatch_android_events.key
 
 # Laisse aux watchers le temps de finaliser les derniers heartbeats de la veille.
 DELAI_APRES_MINUIT = timedelta(hours=1)
@@ -38,6 +41,8 @@ DELAI_APRES_MINUIT = timedelta(hours=1)
 MAX_RUNS_PAR_TICK = 14
 # Journées Garmin déjà ingérées mais réingérées une fois par jour (synchro tardive).
 GARMIN_JOURS_REPRISE = 3
+# Journées Android réingérées une fois par jour : le téléphone synchronise avec du retard.
+ANDROID_JOURS_REPRISE = 2
 # Tag posé par Dagster sur les runs lancés par un sensor.
 TAG_RUN_KEY = "dagster/run_key"
 
@@ -53,13 +58,23 @@ ingestion_garmin_job = dg.define_asset_job(
     tags={"source": "garmin"},
 )
 
+ingestion_android_job = dg.define_asset_job(
+    "ingestion_activitywatch_android",
+    selection=dg.AssetSelection.assets(RAW_ANDROID_KEY),
+    tags={"source": "activitywatch_android"},
+)
+
 dbt_job = dg.define_asset_job(
     "transformation_dbt",
     # Les nouveaux jeux sont reconnus juste avant la transformation.
     selection=dg.AssetSelection.assets(raw_igdb_jeux, dbt_models),
 )
 
-INGESTIONS = [(RAW_AW_KEY, ingestion_aw_job), (RAW_GARMIN_KEY, ingestion_garmin_job)]
+INGESTIONS = [
+    (RAW_AW_KEY, ingestion_aw_job),
+    (RAW_GARMIN_KEY, ingestion_garmin_job),
+    (RAW_ANDROID_KEY, ingestion_android_job),
+]
 
 EN_COURS = [
     dg.DagsterRunStatus.QUEUED,
@@ -165,6 +180,30 @@ def rattrapage_garmin(context: dg.SensorEvaluationContext, garmin: GarminResourc
         garmin_partitions,
         now,
         jours_reprise=GARMIN_JOURS_REPRISE,
+    )
+    if not a_lancer:
+        return dg.SkipReason("Rien à ingérer pour l'instant.")
+    return _demandes(a_lancer, now)
+
+
+@dg.sensor(
+    job=ingestion_android_job,
+    minimum_interval_seconds=15 * 60,
+    default_status=dg.DefaultSensorStatus.RUNNING,
+)
+def rattrapage_android(context: dg.SensorEvaluationContext, android_sync: AndroidSyncResource):
+    if not android_sync.est_disponible():
+        return dg.SkipReason(
+            "Pas de base Android : téléphone pas synchronisé ou ANDROID_SYNC_DIR non renseigné."
+        )
+    now = _maintenant()
+    a_lancer, _ = journees_a_lancer(
+        context,
+        RAW_ANDROID_KEY,
+        ingestion_android_job.name,
+        daily_partitions,
+        now,
+        jours_reprise=ANDROID_JOURS_REPRISE,
     )
     if not a_lancer:
         return dg.SkipReason("Rien à ingérer pour l'instant.")

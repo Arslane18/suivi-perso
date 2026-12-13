@@ -32,6 +32,8 @@ WSL2 Ubuntu (systemd) : Dagster daemon + webserver (services systemd --user)
    raw_activitywatch_events  → ~/suivi-perso-data/lake/raw/activitywatch/date=YYYY-MM-DD/events.parquet
    raw_garmin (phase 2)      → ~/suivi-perso-data/lake/raw/garmin/date=YYYY-MM-DD/garmin.parquet
        (python-garminconnect, tokens dans ~/suivi-perso-data/secrets/garmin via make garmin-login)
+   raw_activitywatch_android_events → ~/suivi-perso-data/lake/raw/activitywatch_android/date=YYYY-MM-DD/events.parquet
+       (base SQLite déposée par ActivityWatch Android via Phone Link, dossier = ANDROID_SYNC_DIR)
    dbt build (DuckDB)        → ~/suivi-perso-data/warehouse/suivi.duckdb
        staging → intermediate → marts   (+ seeds = référentiels)
 ```
@@ -39,9 +41,9 @@ WSL2 Ubuntu (systemd) : Dagster daemon + webserver (services systemd --user)
 - Jeux : `assets/jeux.py` cherche dans IGDB les titres des jeux probables (`raw_igdb_jeux`,
   secrets dans `~/suivi-perso-data/secrets/igdb.env`, à ne jamais lire) → `dim_jeu`,
   `fct_temps_jeu_jour`. Genre : un seul par jeu, écrit par l'utilisateur dans `genres_jeux.csv`. Les lanceurs (`lanceur`) ne sont pas du temps de jeu.
-- `src/suivi_perso/` : `config.py` (tout vient de variables d'env), `utils.py` (parse_ts, chemin de partition, écriture Parquet atomique), `sources/` (un module par accès à une source : `activitywatch`,
+- `src/suivi_perso/` : `config.py` (tout vient de variables d'env), `utils.py` (parse_ts, chemin de partition, écriture Parquet atomique), `sources/` (un module par accès à une source : `activitywatch`, `activitywatch_android`,
   `garmin` (tokens uniquement), `igdb`), `partitions.py` (partitions quotidiennes),
-  `evenements_activitywatch.py` (extraction brute des événements ActivityWatch),
+  `evenements_activitywatch.py` (extraction brute commune PC/téléphone),
   `assets/` (une source = un module), `sensors.py` (orchestration), `definitions.py` (point d'entrée).
 - `dbt/` : projet dbt, `profiles.yml` versionné (chemin via `SUIVI_DATA_DIR`), schémas sans
   préfixe grâce à `macros/generate_schema_name.sql`.
@@ -112,6 +114,13 @@ eux-mêmes le manifest dbt si `dbt/target/` est absent.
   le lendemain). `fct_sommeil_nuit.journee` est donc le jour du réveil.
 - **Garmin, réingestion** : un sommeil ou un résumé déjà rempli n'est jamais remplacé par une
   réponse vide (404, 204, nuit vide) ; les activités suivent toujours la dernière réponse.
+- **ActivityWatch Android** : la synchro dépose UNE base SQLite avec tout l'historique, réécrite à
+  chaque fois ; l'asset en copie d'abord le fichier en local (montage Phone Link fragile pour
+  SQLite) puis extrait la journée de la partition. Pas de bucket AFK : écran allumé = actif, donc le
+  téléphone saute la jointure de présence (`int_activitywatch__fenetres_actives`). Les URL
+  Android n'ont pas de `https://` (domaine extrait avec schéma facultatif). `appareil` = `pc` |
+  `telephone` ; `fct_journee_pc` reste PC seul. Sans fichier Android, le staging n'a que le PC
+  (`fichiers_presents`). Les tests d'asset évitent de matérialiser un échec : le retry attend 2 × 60 s.
 - **Changement d'heure** : ne jamais calculer une durée avec des heures locales sans fuseau
   (fausse d'une heure deux nuits par an) ; partir des horodatages GMT (`minutes_au_lit`).
 

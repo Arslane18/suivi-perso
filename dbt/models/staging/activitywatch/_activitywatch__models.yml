@@ -4,6 +4,13 @@ models:
   - name: stg_activitywatch__events
     description: Événements ActivityWatch bruts, en heure locale, JSON non interprété.
     columns:
+      - name: appareil
+        description: "'pc' (ActivityWatch Windows) ou 'telephone' (ActivityWatch Android)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["pc", "telephone"]
       - name: duree_s
         data_tests:
           - not_null

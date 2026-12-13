@@ -9,17 +9,31 @@ from dagster_dbt import DbtCliResource
 
 from suivi_perso import config
 from suivi_perso.assets.activitywatch import SOURCE, raw_activitywatch_events
+from suivi_perso.assets.activitywatch_android import raw_activitywatch_android_events
 from suivi_perso.assets.dbt import dbt_models, dbt_project
 from suivi_perso.definitions import defs
 from suivi_perso.sources.activitywatch import ActivityWatchResource
+from suivi_perso.sources.activitywatch_android import AndroidSyncResource
 from suivi_perso.utils import chemin_evenements
 from tests.fake_activitywatch import serve
+from tests.fake_android_sync import HOSTNAME as HOSTNAME_TELEPHONE
+from tests.fake_android_sync import ecrire_base
 
 JOURS = [date(2026, 11, 10), date(2026, 11, 11), date(2026, 11, 12)]
 
 
 @pytest.fixture(scope="module")
-def entrepot():
+def entrepot(tmp_path_factory):
+    sync_dir = tmp_path_factory.mktemp("android-sync")
+    ecrire_base(sync_dir, JOURS)
+    android = AndroidSyncResource(sync_dir=str(sync_dir))
+    for d in JOURS:
+        assert dg.materialize(
+            [raw_activitywatch_android_events],
+            partition_key=d.isoformat(),
+            resources={"android_sync": android},
+        ).success
+
     server, url = serve(JOURS)
     aw = ActivityWatchResource(base_url=url)
     for d in JOURS:
@@ -48,6 +62,7 @@ def test_definitions_chargent():
     defs.get_repository_def().get_all_jobs()  # lève si incohérent
     assert {s.name for s in defs.sensors} == {
         "rattrapage_activitywatch",
+        "rattrapage_android",
         "rattrapage_garmin",
         "dbt_apres_ingestion",
     }
@@ -80,7 +95,7 @@ def test_onglet_en_arriere_plan_ignore(entrepot):
     # L'onglet YouTube de 23h tourne derrière le jeu : seuls les 40 min du matin comptent.
     minutes = entrepot.execute(
         "select sum(minutes_actives) from marts.fct_temps_web_domaine_jour "
-        "where journee = '2026-11-11' and domaine = 'youtube.com'"
+        "where journee = '2026-11-11' and domaine = 'youtube.com' and appareil = 'pc'"
     ).fetchone()[0]
     assert minutes == 40.0
 
@@ -91,6 +106,56 @@ def test_application_inconnue_en_autre(entrepot):
         "where application = 'EldenRing.exe' limit 1"
     ).fetchone()[0]
     assert cat == "autre"
+
+
+def test_chaque_evenement_a_un_appareil(entrepot):
+    appareils = {
+        r[0]
+        for r in entrepot.execute(
+            "select distinct appareil from staging.stg_activitywatch__events"
+        ).fetchall()
+    }
+    assert appareils == {"pc", "telephone"}
+
+
+def test_temps_d_ecran_par_appareil(entrepot):
+    # 11/11 téléphone : Chrome 30 + Instagram 15 + Discord 10 (soir) + 20 (reste de la veille).
+    par_appareil = dict(
+        entrepot.execute(
+            "select appareil, sum(minutes_actives) from marts.fct_temps_ecran_app_jour "
+            "where journee = '2026-11-11' group by appareil"
+        ).fetchall()
+    )
+    assert par_appareil == {"pc": 260.0, "telephone": 75.0}
+
+
+def test_applications_du_telephone_sont_categorisees(entrepot):
+    categories = dict(
+        entrepot.execute(
+            "select application, categorie from marts.fct_temps_ecran_app_jour "
+            "where appareil = 'telephone' group by all"
+        ).fetchall()
+    )
+    assert categories == {"Chrome": "navigateur", "Instagram": "social", "Discord": "social"}
+
+
+def test_web_du_telephone_url_sans_schema_et_hors_prive(entrepot):
+    # « youtube.com/watch » (sans https://) donne bien le domaine ; l'onglet privé est exclu.
+    lignes = entrepot.execute(
+        "select domaine, minutes_actives from marts.fct_temps_web_domaine_jour "
+        "where appareil = 'telephone' and journee = '2026-11-11'"
+    ).fetchall()
+    assert lignes == [("youtube.com", 20.0)]
+
+
+def test_fct_journee_pc_ne_contient_que_le_pc(entrepot):
+    assert (
+        entrepot.execute(
+            "select count(*) from marts.fct_journee_pc where hostname = ?",
+            [HOSTNAME_TELEPHONE],
+        ).fetchone()[0]
+        == 0
+    )
 
 
 def test_calendrier_sans_trou_ni_doublon(entrepot):

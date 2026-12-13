@@ -1,6 +1,7 @@
 -- Temps web actif par domaine et par journée.
 select
     journee,
+    appareil,
     hostname,
     domaine,
     categorie,

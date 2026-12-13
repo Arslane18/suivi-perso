@@ -1,6 +1,7 @@
--- Temps actif par application et par journée (journée = minuit → minuit).
+-- Temps actif par application et par journée (journée = minuit → minuit), PC et téléphone.
 select
     journee,
+    appareil,
     hostname,
     application,
     categorie,

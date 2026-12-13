@@ -1,4 +1,4 @@
-"""Extraction des événements ActivityWatch vers le Parquet brut, commune aux sources ActivityWatch.
+"""Extraction des événements ActivityWatch vers le Parquet brut, commune au PC et au téléphone.
 
 Chaque partition réécrit son fichier en entier : rejouable sans doublons (voir `clip_events`
 pour le découpage aux bornes de la journée).
@@ -8,12 +8,11 @@ Layout : <lake>/raw/<source>/date=YYYY-MM-DD/events.parquet
 
 import json
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 import dagster as dg
 import pyarrow as pa
 
-from suivi_perso.sources.activitywatch import ActivityWatchResource
 from suivi_perso.utils import chemin_evenements, ecrire_parquet_atomique, parse_ts
 
 RAW_SCHEMA = pa.schema(
@@ -52,8 +51,22 @@ def clip_events(
     return clipped
 
 
+class SourceEvenements(Protocol):
+    """Interface minimale que `collecter_lignes_buckets` attend d'une source d'événements.
+
+    Le client REST du PC (`ActivityWatchResource`) et le lecteur de la base Android
+    (`LecteurAndroid`) la respectent chacun : l'extraction ne dépend d'aucun des deux.
+    """
+
+    def list_buckets(self) -> dict[str, dict[str, Any]]: ...
+
+    def get_events(
+        self, bucket_id: str, start: datetime, end: datetime
+    ) -> list[dict[str, Any]]: ...
+
+
 def collecter_lignes_buckets(
-    activitywatch: ActivityWatchResource, start: datetime, end: datetime, extracted_at: datetime
+    activitywatch: SourceEvenements, start: datetime, end: datetime, extracted_at: datetime
 ) -> tuple[dict[str, list], dict[str, int]]:
     """Lignes brutes (colonnes de RAW_SCHEMA) de tous les buckets + nb d'événements par bucket."""
     rows: dict[str, list] = {name: [] for name in RAW_SCHEMA.names}
@@ -76,11 +89,12 @@ def collecter_lignes_buckets(
 
 
 def ecrire_partition_evenements(
-    context: dg.AssetExecutionContext, source: str, lecteur: ActivityWatchResource
+    context: dg.AssetExecutionContext, source: str, lecteur: SourceEvenements
 ) -> dg.MaterializeResult:
     """Extrait la journée de la partition et réécrit son Parquet brut en entier.
 
-    `lecteur` fournit les événements, `source` donne le dossier de destination.
+    Partagé par l'ingestion du PC et celle du téléphone : seule la source des événements
+    (`lecteur`) et le dossier de destination (`source`) changent.
     """
     window = context.partition_time_window
     rows, per_bucket = collecter_lignes_buckets(

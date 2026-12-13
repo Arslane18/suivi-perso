@@ -1,6 +1,7 @@
 -- aw-watcher-web : onglet actif du navigateur.
 with base as (
     select
+        appareil,
         hostname,
         bucket_client                     as navigateur_client,
         debut_local,
@@ -15,10 +16,11 @@ with base as (
       and duree_s > 0
 )
 
+-- Le schéma (https://) est facultatif : Android enregistre « youtube.com/watch?v=… » sans lui.
 select
     *,
     regexp_replace(
-        lower(regexp_extract(url, '^[a-z]+://([^/:?#]+)', 1)),
+        lower(regexp_extract(url, '^(?:[a-z]+://)?([^/:?#]+)', 1)),
         '^(www\.|m\.)', ''
     ) as domaine
 from base

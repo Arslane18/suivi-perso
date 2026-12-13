@@ -1,5 +1,6 @@
 -- aw-watcher-afk : présence (clavier/souris) ou absence devant le PC.
 select
+    appareil,
     hostname,
     debut_local,
     fin_local,

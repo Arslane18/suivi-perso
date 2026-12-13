@@ -54,6 +54,14 @@ _Dernière mise à jour : 29/11/2026. Copie de travail du cadrage tenu dans le p
 - **Rattrapage + reprise** : journées manquantes, plus les 3 derniers jours réingérés une fois par jour (synchronisation tardive de la montre). Une seule ingestion Garmin à la fois (limite de concurrence).
 - **Marts** : `fct_sommeil_nuit` (journée d'habitudes de l'heure de coucher), `fct_activite_sportive`, `fct_sante_jour` (jour calendaire, jours où la montre est portée).
 
+## Décisions de la phase 2 (ActivityWatch Android)
+- **Transport : synchro de l'appli ActivityWatch Android + Lien avec Windows (Phone Link).** L'appli dépose dans `Documents/ActivityWatchSync` une base SQLite (tables `buckets`, `events`, horodatages en ns UTC) avec tout l'historique du téléphone, réécrite à chaque synchro. Vue depuis WSL sous `/mnt/c/Users/<utilisateur>/CrossDevice/<téléphone>/storage/...` (`ANDROID_SYNC_DIR`).
+- **Ingestion** : même principe que le PC (partition = journée Europe/Paris, Parquet réécrit en entier, même schéma brut). La base est copiée en local avant lecture. Rattrapage + reprise des 2 derniers jours (synchro tardive).
+- **Modèle** : colonne `appareil` (`pc` | `telephone`) dans le staging, l'intermédiaire et les marts d'écran et de web. `fct_journee_pc` reste PC seul.
+- **Temps actif sur téléphone** : pas de bucket AFK, le watcher ne journalise que l'écran allumé, donc écran allumé = actif. Le lanceur d'écran d'accueil compte comme `systeme`.
+- **Web sur téléphone** : les URL n'ont pas de `https://` ; le domaine est extrait avec un schéma facultatif. Navigation privée exclue, comme sur PC.
+- **Hors périmètre pour l'instant** : buckets `media.playback` (musique) et `os.lockscreen.unlocks` (déverrouillages), présents dans le brut mais pas modélisés.
+
 ## Restitution
 - **Exploration** : locale avec DuckDB UI (en lecture seule pour ne pas bloquer dbt), Jupyter, Evidence ; Metabase en Docker en option.
 - **Bilan hebdomadaire** : job Dagster le dimanche → mail HTML avec graphiques (via Amazon SES, pour pratiquer AWS) et/ou page Notion. Contient uniquement des agrégats.

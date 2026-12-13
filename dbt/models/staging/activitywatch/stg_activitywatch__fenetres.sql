@@ -1,5 +1,7 @@
 -- aw-watcher-window : application et titre de la fenêtre au premier plan.
+-- Sur Android, `app` est le nom affiché de l'appli (pas d'exécutable) et il n'y a pas de titre.
 select
+    appareil,
     hostname,
     debut_local,
     fin_local,
