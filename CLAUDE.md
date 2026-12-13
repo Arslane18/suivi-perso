@@ -39,8 +39,9 @@ WSL2 Ubuntu (systemd) : Dagster daemon + webserver (services systemd --user)
 - Jeux : `assets/jeux.py` cherche dans IGDB les titres des jeux probables (`raw_igdb_jeux`,
   secrets dans `~/suivi-perso-data/secrets/igdb.env`, à ne jamais lire) → `dim_jeu`,
   `fct_temps_jeu_jour`. Genre : un seul par jeu, écrit par l'utilisateur dans `genres_jeux.csv`. Les lanceurs (`lanceur`) ne sont pas du temps de jeu.
-- `src/suivi_perso/` : `config.py` (tout vient de variables d'env), `utils.py` (parse_ts, chemin de partition, écriture Parquet atomique), `resources.py` (client AW),
-  `garmin_client.py` (ressource Garmin, tokens uniquement),
+- `src/suivi_perso/` : `config.py` (tout vient de variables d'env), `utils.py` (parse_ts, chemin de partition, écriture Parquet atomique), `sources/` (un module par accès à une source : `activitywatch`,
+  `garmin` (tokens uniquement), `igdb`), `partitions.py` (partitions quotidiennes),
+  `evenements_activitywatch.py` (extraction brute des événements ActivityWatch),
   `assets/` (une source = un module), `sensors.py` (orchestration), `definitions.py` (point d'entrée).
 - `dbt/` : projet dbt, `profiles.yml` versionné (chemin via `SUIVI_DATA_DIR`), schémas sans
   préfixe grâce à `macros/generate_schema_name.sql`.

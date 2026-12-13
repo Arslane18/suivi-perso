@@ -19,6 +19,11 @@ def chemin_partition(source: str, partition_key: str, nom_fichier: str) -> Path:
     return config.raw_dir(source) / f"date={partition_key}" / nom_fichier
 
 
+def chemin_evenements(source: str, partition_key: str) -> Path:
+    """Fichier brut d'une journée d'événements ActivityWatch (PC ou téléphone)."""
+    return chemin_partition(source, partition_key, "events.parquet")
+
+
 def ecrire_parquet_atomique(table: pa.Table, path: Path) -> None:
     """Écrit la table dans `path` (zstd), sans jamais laisser de fichier à moitié écrit."""
     path.parent.mkdir(parents=True, exist_ok=True)

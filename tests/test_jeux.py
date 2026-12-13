@@ -13,11 +13,7 @@ import requests
 from dagster_dbt import DbtCliResource
 
 from suivi_perso import config
-from suivi_perso.assets.activitywatch import (
-    RAW_SCHEMA,
-    partition_path,
-    raw_activitywatch_events,
-)
+from suivi_perso.assets.activitywatch import SOURCE, raw_activitywatch_events
 from suivi_perso.assets.dbt import dbt_models, dbt_project
 from suivi_perso.assets.jeux import (
     SCHEMA_JEUX,
@@ -28,8 +24,10 @@ from suivi_perso.assets.jeux import (
     normaliser,
     raw_igdb_jeux,
 )
-from suivi_perso.igdb_client import IgdbResource, lire_identifiants
-from suivi_perso.resources import ActivityWatchResource
+from suivi_perso.evenements_activitywatch import RAW_SCHEMA
+from suivi_perso.sources.activitywatch import ActivityWatchResource
+from suivi_perso.sources.igdb import IgdbResource, lire_identifiants
+from suivi_perso.utils import chemin_evenements
 from tests.fake_activitywatch import serve
 
 
@@ -92,7 +90,7 @@ def _ecrire_fenetres(fenetres: list[tuple[str, str, float]]) -> None:
         }
         for i, (app, titre, minutes) in enumerate(fenetres)
     ]
-    chemin = partition_path("2026-11-02")
+    chemin = chemin_evenements(SOURCE, "2026-11-02")
     chemin.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.Table.from_pylist(lignes, schema=RAW_SCHEMA), chemin)
 

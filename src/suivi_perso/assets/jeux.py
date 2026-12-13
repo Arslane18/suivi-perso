@@ -26,7 +26,7 @@ import requests
 
 from suivi_perso import config
 from suivi_perso.assets.activitywatch import raw_activitywatch_events
-from suivi_perso.igdb_client import IgdbResource
+from suivi_perso.sources.igdb import IgdbResource
 from suivi_perso.utils import ecrire_parquet_atomique
 
 SCHEMA_JEUX = pa.schema(

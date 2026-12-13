@@ -20,12 +20,13 @@ from zoneinfo import ZoneInfo
 import dagster as dg
 
 from suivi_perso import config
-from suivi_perso.assets.activitywatch import daily_partitions, raw_activitywatch_events
+from suivi_perso.assets.activitywatch import raw_activitywatch_events
 from suivi_perso.assets.dbt import dbt_models
-from suivi_perso.assets.garmin import garmin_partitions, raw_garmin
+from suivi_perso.assets.garmin import raw_garmin
 from suivi_perso.assets.jeux import raw_igdb_jeux
-from suivi_perso.garmin_client import GarminResource
-from suivi_perso.resources import ActivityWatchResource
+from suivi_perso.partitions import daily_partitions, garmin_partitions
+from suivi_perso.sources.activitywatch import ActivityWatchResource
+from suivi_perso.sources.garmin import GarminResource
 
 RAW_AW_KEY = raw_activitywatch_events.key
 RAW_GARMIN_KEY = raw_garmin.key

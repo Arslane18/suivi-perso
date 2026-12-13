@@ -8,10 +8,11 @@ import pytest
 from dagster_dbt import DbtCliResource
 
 from suivi_perso import config
-from suivi_perso.assets.activitywatch import partition_path, raw_activitywatch_events
+from suivi_perso.assets.activitywatch import SOURCE, raw_activitywatch_events
 from suivi_perso.assets.dbt import dbt_models, dbt_project
 from suivi_perso.definitions import defs
-from suivi_perso.resources import ActivityWatchResource
+from suivi_perso.sources.activitywatch import ActivityWatchResource
+from suivi_perso.utils import chemin_evenements
 from tests.fake_activitywatch import serve
 
 JOURS = [date(2026, 11, 10), date(2026, 11, 11), date(2026, 11, 12)]
@@ -53,7 +54,7 @@ def test_definitions_chargent():
 
 
 def test_fichier_par_partition(entrepot):
-    assert partition_path("2026-11-11").exists()
+    assert chemin_evenements(SOURCE, "2026-11-11").exists()
 
 
 def test_journee_complete(entrepot):

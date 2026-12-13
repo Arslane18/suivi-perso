@@ -21,14 +21,9 @@ import dagster as dg
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from suivi_perso import config
-from suivi_perso.garmin_client import GarminNonConnecte, GarminResource, ReleveGarmin
+from suivi_perso.partitions import garmin_partitions
+from suivi_perso.sources.garmin import GarminNonConnecte, GarminResource, ReleveGarmin
 from suivi_perso.utils import chemin_partition, ecrire_parquet_atomique
-
-garmin_partitions = dg.DailyPartitionsDefinition(
-    start_date=config.GARMIN_START_DATE,
-    timezone=config.TIMEZONE,
-)
 
 RAW_SCHEMA = pa.schema(
     [
@@ -52,8 +47,8 @@ def releve_vers_lignes(releve: ReleveGarmin) -> list[tuple[str, str, dict[str, A
     return lignes
 
 
-def partition_path(partition_key: str) -> Path:
-    return chemin_partition("garmin", partition_key, "garmin.parquet")
+SOURCE = "garmin"
+NOM_FICHIER = "garmin.parquet"
 
 
 def _est_rempli(type_enregistrement: str, data: dict[str, Any] | None) -> bool:
@@ -88,7 +83,7 @@ def ecrire_partition(
     partition_key: str, releve: ReleveGarmin, extracted_at: datetime
 ) -> tuple[int, list[str]]:
     """Réécrit la partition ; renvoie le nb de lignes et les types repris de l'ancienne."""
-    path = partition_path(partition_key)
+    path = chemin_partition(SOURCE, partition_key, NOM_FICHIER)
     conservees = lignes_a_conserver(path, releve)
     types_conserves = [ligne["type_enregistrement"] for ligne in conservees]
     jour = date.fromisoformat(partition_key)
@@ -113,7 +108,7 @@ def ecrire_partition(
     partitions_def=garmin_partitions,
     group_name="ingestion",
     kinds={"python", "parquet"},
-    tags={"source": "garmin", "sensible": "sante"},
+    tags={"source": SOURCE, "sensible": "sante"},
     retry_policy=dg.RetryPolicy(max_retries=2, delay=300),  # 429 Garmin : patienter
     description="Sommeil, résumé quotidien et activités Garmin (brut, local uniquement).",
 )

@@ -18,7 +18,7 @@ from garminconnect import (
 )
 
 from suivi_perso import config
-from suivi_perso.garmin_client import GarminResource
+from suivi_perso.sources.garmin import GarminResource
 
 
 def main() -> int:
