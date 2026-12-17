@@ -1,14 +1,10 @@
--- Tous les événements, horodatés en heure locale, sans interprétation du JSON.
-select
-    bucket_id,
-    bucket_type,
-    bucket_client,
-    hostname,
-    event_id,
-    timezone('{{ var("timezone") }}', event_ts)                                     as debut_local,
-    timezone('{{ var("timezone") }}', event_ts + to_microseconds(cast(duration_s * 1e6 as bigint))) as fin_local,
-    duration_s                                                                      as duree_s,
-    cast(data as json)                                                              as data,
-    cast("date" as date)                                                            as date_partition,
-    extracted_at
-from {{ source('activitywatch', 'events') }}
+-- Tous les événements (PC et téléphone), horodatés en heure locale, sans interprétation du JSON.
+-- `appareil` = 'pc' | 'telephone'. Le téléphone n'existe qu'une fois sa synchro activée :
+-- sans fichier, on s'en tient au PC au lieu de casser tout le `dbt build`.
+{%- set motif_android = env_var('SUIVI_DATA_DIR') ~ '/lake/raw/activitywatch_android/*/*.parquet' %}
+
+{{ evenements_bruts(source('activitywatch', 'events'), 'pc') }}
+{% if fichiers_presents(motif_android) %}
+union all
+{{ evenements_bruts(source('activitywatch', 'events_android'), 'telephone') }}
+{% endif %}

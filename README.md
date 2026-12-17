@@ -11,16 +11,17 @@ ActivityWatch (PC Windows) → Dagster → lac Parquet → dbt + DuckDB, de bout
 ```
 Windows                              WSL2 (Ubuntu, systemd)
 ┌──────────────────┐   REST :5600    ┌────────────────────────────────────────────────────────┐
-│ ActivityWatch    │ ──────────────▶ │ Dagster                                                │
+│ ActivityWatch PC │ ──────────────▶ │ Dagster                                                │
 │  window/afk/web  │  (NAT, auto)    │  raw_activitywatch_events  (1 partition / jour, Paris) │
-└──────────────────┘                 │        │ écrit                                         │
-                                     │        ▼                                               │
-                                     │  ~/suivi-perso-data/lake/raw/activitywatch/            │
-                                     │        date=YYYY-MM-DD/events.parquet                  │
-                                     │        │ lu par                                        │
+└──────────────────┘                 │  raw_activitywatch_android_events  (idem)              │
+┌──────────────────┐  base SQLite    │        │ écrit                                         │
+│ ActivityWatch    │ ──────────────▶ │        ▼                                               │
+│  Android         │  Phone Link     │  ~/suivi-perso-data/lake/raw/activitywatch[_android]/  │
+│  (écran, web)    │  (copie locale) │        date=YYYY-MM-DD/events.parquet                  │
+└──────────────────┘                 │        │ lu par                                        │
                                      │        ▼                                               │
                                      │  dbt build → ~/suivi-perso-data/warehouse/suivi.duckdb │
-                                     │    staging → intermediate → marts                      │
+                                     │    staging → intermediate → marts  (appareil: pc | tel)│
                                      └────────────────────────────────────────────────────────┘
 ```
 
@@ -33,12 +34,17 @@ Windows                              WSL2 (Ubuntu, systemd)
 - **Pas de cron fixe** : le PC n'est pas allumé à heure fixe. Le sensor
   `rattrapage_activitywatch` vérifie toutes les 15 min quelles journées terminées manquent et
   les ingère (14 au maximum par passage). Il attend si ActivityWatch ne répond pas.
+  `rattrapage_android` fait de même pour le téléphone (il attend si la base synchronisée est
+  absente et réingère les 2 derniers jours, la synchro étant tardive).
   `dbt_apres_ingestion` lance ensuite **un seul** `dbt build` par lot.
+- **Android : une base, pas un fichier par jour.** Le téléphone réécrit une seule base SQLite
+  avec tout son historique ; chaque partition en extrait sa journée. La base est copiée en local
+  avant lecture (le montage Phone Link est fragile pour SQLite). Dossier : `ANDROID_SYNC_DIR`.
 - **Journée = minuit → minuit** (Europe/Paris) : une partie de jeu de 23h à 0h30 est répartie
   entre les deux journées.
 - **Temps actif = temps réel** : fenêtre au premier plan ∩ présence (hors AFK). Pour le web,
   on ajoute la condition « navigateur au premier plan » : un onglet YouTube ouvert derrière
-  un jeu ne compte pas.
+  un jeu ne compte pas. Sur le téléphone, il n'y a pas de bucket AFK : écran allumé = actif.
 
 ## Reconnaissance des jeux (IGDB)
 
@@ -125,18 +131,20 @@ duckdb -readonly ~/suivi-perso-data/warehouse/suivi.duckdb -ui
 
 | Couche       | Modèle                           | Contenu                                          |
 |--------------|----------------------------------|--------------------------------------------------|
-| staging      | `stg_activitywatch__events`      | Événements en heure locale, JSON brut            |
-|              | `stg_activitywatch__fenetres`    | App + titre au premier plan                      |
-|              | `stg_activitywatch__afk`         | Présence / absence                               |
-|              | `stg_activitywatch__web`         | Onglet actif, domaine extrait                    |
-| intermediate | `int_activitywatch__fenetres_actives` | Fenêtres ∩ présence, catégorisées          |
-|              | `int_activitywatch__web_actif`   | Web ∩ navigateur au premier plan ∩ présence      |
+| staging      | `stg_activitywatch__events`      | Événements PC + téléphone, `appareil`, heure locale, JSON brut |
+|              | `stg_activitywatch__fenetres`    | App + titre au premier plan (PC : exécutable, téléphone : nom de l'appli) |
+|              | `stg_activitywatch__afk`         | Présence / absence (PC seulement)                |
+|              | `stg_activitywatch__web`         | Onglet actif, domaine extrait (URL avec ou sans `https://`) |
+| intermediate | `int_activitywatch__fenetres_actives` | PC : fenêtres ∩ présence ; téléphone : écran allumé ; catégorisées |
+|              | `int_activitywatch__web_actif`   | Web ∩ navigateur au premier plan (∩ présence sur PC) |
 | marts        | `dim_jeu`                        | 1 ligne / jeu reconnu, avec son genre            |
 | marts        | `fct_temps_jeu_jour`             | temps de jeu par jour et par jeu                 |
 | marts        | `dim_calendrier`                 | 1 ligne / jour : semaine, week-end, fériés       |
-| marts        | `fct_journee_pc`                 | 1 ligne / jour : début, fin, minutes par usage   |
-|              | `fct_temps_ecran_app_jour`       | Minutes par application                          |
-|              | `fct_temps_web_domaine_jour`     | Minutes par domaine (hors navigation privée)     |
+| marts        | `fct_journee_pc`                 | 1 ligne / jour : début, fin, minutes par usage (PC seul) |
+|              | `fct_temps_ecran_app_jour`       | Minutes par application, par `appareil`          |
+|              | `fct_temps_web_domaine_jour`     | Minutes par domaine et par `appareil` (hors navigation privée) |
+
+`appareil` vaut `pc` ou `telephone`. Sans fichier Android, le staging n'a que le PC.
 
 **Catégories** : `dbt/seeds/categories_applications.csv` et `categories_domaines.csv`. Les
 applications inconnues tombent dans `autre`. Pour trouver les jeux à ajouter :
@@ -149,7 +157,7 @@ where categorie = 'autre' group by 1 order by m desc;
 ## Feuille de route
 
 1. ✅ Socle local : WSL2 + Dagster + dbt + DuckDB + ActivityWatch PC
-2. Garmin (données brutes uniquement locales), ActivityWatch Android, lecture, saisie manuelle
+2. Garmin (données brutes uniquement locales) ✅, ActivityWatch Android (en validation), lecture, saisie manuelle
 3. AWS : Terraform, Lambdas GitHub + musique → S3
 4. Bilan hebdomadaire (mail SES / Notion), agrégats uniquement
 5. CI GitHub Actions, qualité de données, Snowflake ou Iceberg/Athena

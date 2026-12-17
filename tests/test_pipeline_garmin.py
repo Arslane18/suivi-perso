@@ -11,7 +11,7 @@ from suivi_perso import config
 from suivi_perso.assets.activitywatch import raw_activitywatch_events
 from suivi_perso.assets.dbt import dbt_models, dbt_project
 from suivi_perso.assets.garmin import ecrire_partition, raw_garmin
-from suivi_perso.resources import ActivityWatchResource
+from suivi_perso.sources.activitywatch import ActivityWatchResource
 from tests.fake_activitywatch import serve
 from tests.fake_garmin import JOURS, NUIT_HEURE_HIVER, FauxGarmin, releve_synthetique
 

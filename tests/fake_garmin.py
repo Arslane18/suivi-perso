@@ -12,7 +12,7 @@ from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from suivi_perso.garmin_client import GarminResource, ReleveGarmin
+from suivi_perso.sources.garmin import GarminResource, ReleveGarmin
 
 PARIS = ZoneInfo("Europe/Paris")
 JOURS = [date(2026, 11, 10), date(2026, 11, 11), date(2026, 11, 12)]

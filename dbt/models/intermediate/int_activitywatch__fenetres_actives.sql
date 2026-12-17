@@ -1,14 +1,18 @@
 -- Temps réellement actif par fenêtre : intersection des fenêtres au premier plan
 -- avec les périodes de présence (not-afk) sur la même machine.
 -- C'est la même logique que la vue « Activity » d'ActivityWatch.
+--
+-- Téléphone : le watcher Android n'enregistre que l'écran allumé (pas de bucket AFK),
+-- donc chaque fenêtre est déjà « présente » et reprise telle quelle.
 with presence as (
     select hostname, debut_local, fin_local
     from {{ ref('stg_activitywatch__afk') }}
     where est_present
 ),
 
-intersection as (
+intersection_pc as (
     select
+        f.appareil,
         f.hostname,
         f.application,
         f.application_cle,
@@ -20,6 +24,19 @@ intersection as (
         on  f.hostname = p.hostname
         and f.debut_local < p.fin_local
         and f.fin_local   > p.debut_local
+    where f.appareil = 'pc'
+),
+
+ecran_allume as (
+    select appareil, hostname, application, application_cle, titre, debut_local, fin_local
+    from {{ ref('stg_activitywatch__fenetres') }}
+    where appareil = 'telephone'
+),
+
+intersection as (
+    select * from intersection_pc
+    union all
+    select * from ecran_allume
 )
 
 select

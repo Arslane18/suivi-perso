@@ -1,6 +1,6 @@
 import pytest
 
-from suivi_perso.resources import resolve_base_url, wsl_windows_host_ip
+from suivi_perso.sources.activitywatch import resolve_base_url, wsl_windows_host_ip
 
 # Extrait réel de /proc/net/route dans WSL2 en mode NAT (passerelle 172.22.160.1)
 ROUTE_NAT = """\
@@ -28,5 +28,7 @@ def test_url_explicite_inchangee():
 
 
 def test_auto_utilise_la_passerelle(monkeypatch):
-    monkeypatch.setattr("suivi_perso.resources.wsl_windows_host_ip", lambda: "172.22.160.1")
+    monkeypatch.setattr(
+        "suivi_perso.sources.activitywatch.wsl_windows_host_ip", lambda: "172.22.160.1"
+    )
     assert resolve_base_url("auto") == "http://172.22.160.1:5600"

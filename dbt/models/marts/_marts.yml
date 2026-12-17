@@ -21,8 +21,16 @@ models:
         data_tests: [not_null]
 
   - name: fct_temps_ecran_app_jour
-    description: Temps actif par application et par journée.
+    description: >
+      Temps actif par application, appareil et journée. Sur le téléphone, le temps actif =
+      écran allumé (le watcher Android ne logge pas le reste) ; `application` y est le nom de l'appli.
     columns:
+      - name: appareil
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["pc", "telephone"]
       - name: categorie
         data_tests: [not_null]
       - name: journee
@@ -33,8 +41,10 @@ models:
                 field: journee
 
   - name: fct_temps_web_domaine_jour
-    description: Temps web actif (navigateur au premier plan) par domaine et par journée, hors navigation privée.
+    description: Temps web actif (navigateur au premier plan) par appareil, domaine et journée, hors navigation privée.
     columns:
+      - name: appareil
+        data_tests: [not_null]
       - name: domaine
         data_tests: [not_null]
       - name: journee

@@ -21,6 +21,10 @@ START_DATE = os.getenv("SUIVI_START_DATE", "2026-11-01")
 # "auto" = IP de Windows retrouvée depuis WSL (mode NAT) ; sinon une URL explicite.
 AW_BASE_URL = os.getenv("AW_BASE_URL", "auto")
 
+# ActivityWatch Android : dossier de synchro (Phone Link, vu depuis WSL sous /mnt/c/...).
+# Vide = source désactivée : le sensor attend sans erreur.
+ANDROID_SYNC_DIR = os.getenv("ANDROID_SYNC_DIR", "")
+
 # Garmin : première journée à ingérer (l'historique Garmin peut remonter loin,
 # mais chaque journée coûte 3 appels à l'API : rester raisonnable).
 GARMIN_START_DATE = os.getenv("GARMIN_START_DATE", START_DATE)

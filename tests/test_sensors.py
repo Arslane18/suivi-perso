@@ -3,12 +3,12 @@ from datetime import date
 import dagster as dg
 
 from suivi_perso.assets.activitywatch import raw_activitywatch_events
-from suivi_perso.resources import ActivityWatchResource
 from suivi_perso.sensors import (
     MAX_RUNS_PAR_TICK,
     dbt_apres_ingestion,
     rattrapage_activitywatch,
 )
+from suivi_perso.sources.activitywatch import ActivityWatchResource
 from tests.fake_activitywatch import serve
 
 

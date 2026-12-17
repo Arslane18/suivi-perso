@@ -57,7 +57,7 @@ case "$AW_BASE_URL" in
   *localhost*|*127.0.0.1:5600*)
     warn "AW_BASE_URL=$AW_BASE_URL : en réseau NAT, mets AW_BASE_URL=auto dans .env puis 'make restart'.";;
 esac
-AW_URL="$("$UV" run --frozen python -c 'from suivi_perso.resources import resolve_base_url; import os; print(resolve_base_url(os.environ["AW_BASE_URL"]))')"
+AW_URL="$("$UV" run --frozen python -c 'from suivi_perso.sources.activitywatch import resolve_base_url; import os; print(resolve_base_url(os.environ["AW_BASE_URL"]))')"
 if curl -fsS --max-time 3 "$AW_URL/api/0/info" >/dev/null; then
   ok "ActivityWatch joignable sur $AW_URL"
 else

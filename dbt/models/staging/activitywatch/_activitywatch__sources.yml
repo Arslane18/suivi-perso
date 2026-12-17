@@ -18,3 +18,16 @@ sources:
             data_tests: [not_null]
           - name: event_ts
             data_tests: [not_null]
+      # Pas de tests ici : tant que la synchro Android n'est pas activée, il n'y a aucun
+      # fichier et un test direct sur la source casserait le build (voir fichiers_presents).
+      - name: events_android
+        description: >
+          Même schéma pour le téléphone (asset raw_activitywatch_android_events). Lue seulement
+          si au moins un fichier existe.
+        config:
+          meta:
+            external_location: >-
+              read_parquet('{{ env_var("SUIVI_DATA_DIR") }}/lake/raw/activitywatch_android/*/*.parquet',
+              hive_partitioning = true)
+            dagster:
+              asset_key: ["raw_activitywatch_android_events"]

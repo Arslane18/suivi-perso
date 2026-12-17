@@ -1,7 +1,7 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from suivi_perso.assets.activitywatch import clip_events
+from suivi_perso.evenements_activitywatch import clip_events
 
 P = ZoneInfo("Europe/Paris")
 DAY_START = datetime(2026, 11, 10, tzinfo=P)

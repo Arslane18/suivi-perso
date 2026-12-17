@@ -11,6 +11,7 @@ with fenetres as (
         sum(duree_s) filter (where categorie = 'dev')                as dev_s,
         sum(duree_s) filter (where categorie = 'navigateur')         as navigateur_s
     from {{ ref('int_activitywatch__fenetres_actives') }}
+    where appareil = 'pc'
     group by all
 ),
 
@@ -21,6 +22,7 @@ web as (
         sum(duree_s) filter (where domaine in ('youtube.com', 'youtu.be')) as youtube_s,
         sum(duree_s) filter (where categorie = 'reseaux_sociaux')          as reseaux_sociaux_s
     from {{ ref('int_activitywatch__web_actif') }}
+    where appareil = 'pc'
     group by all
 )
 

@@ -12,14 +12,14 @@ from garminconnect import Garmin, GarminConnectConnectionError, GarminConnectNot
 
 from suivi_perso import config
 from suivi_perso.assets.garmin import (
+    NOM_FICHIER,
+    SOURCE,
     ecrire_partition,
-    garmin_partitions,
-    partition_path,
     raw_garmin,
     releve_vers_lignes,
 )
 from suivi_perso.definitions import defs
-from suivi_perso.garmin_client import GarminNonConnecte, GarminResource, ReleveGarmin
+from suivi_perso.partitions import garmin_partitions
 from suivi_perso.sensors import (
     RAW_GARMIN_KEY,
     _demandes,
@@ -29,6 +29,8 @@ from suivi_perso.sensors import (
     journees_a_lancer,
     rattrapage_garmin,
 )
+from suivi_perso.sources.garmin import GarminNonConnecte, GarminResource, ReleveGarmin
+from suivi_perso.utils import chemin_partition
 from tests.fake_garmin import FauxGarmin, releve_synthetique
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -104,7 +106,7 @@ def lac_isole(monkeypatch, tmp_path):
 
 
 def _lignes_ecrites(jour: str) -> dict[str, dict]:
-    lignes = pq.ParquetFile(partition_path(jour)).read().to_pylist()
+    lignes = pq.ParquetFile(chemin_partition(SOURCE, jour, NOM_FICHIER)).read().to_pylist()
     return {ligne["type_enregistrement"]: ligne for ligne in lignes}
 
 
@@ -172,7 +174,7 @@ def test_asset_ecrit_une_partition_idempotente():
         assert dg.materialize(
             [raw_garmin], partition_key="2026-11-10", resources={"garmin": FauxGarmin()}
         ).success
-    table = pq.read_table(partition_path("2026-11-10"))
+    table = pq.read_table(chemin_partition(SOURCE, "2026-11-10", NOM_FICHIER))
     assert table.num_rows == 3
 
 
