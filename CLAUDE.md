@@ -141,7 +141,8 @@ Garmin (sommeil, résumé quotidien, activités → `fct_sommeil_nuit`, `fct_act
 `fct_sante_jour`) est mergé sur `main` et validé contre la vraie API (comptes des marts vérifiés
 le 30/11). Activation : `make garmin-login`, `make install`, `make restart`. Repli si l'API
 casse : export RGPD / fichiers FIT. Versions : tag `vX.Y.Z` + release GitHub, et monter
-`version` dans `pyproject.toml` avant de tagger. Prochaine release (0.2.0) : ActivityWatch Android.
+`version` dans `pyproject.toml` avant de tagger. Release v0.2.0 (17/12) : ActivityWatch Android,
+validé sur la vraie base du téléphone (colonne `appareil` : `pc` | `telephone`).
 
 ## Points mineurs mis de côté (relecture du 30/11/2026)
 
@@ -165,5 +166,5 @@ casse : export RGPD / fichiers FIT. Versions : tag `vX.Y.Z` + release GitHub, et
 
 ## Prochaines étapes (phase 2, voir docs/cadrage.md)
 
-ActivityWatch Android (rapatriement vers le PC), parsing des chapitres lus (URL/titres),
+Parsing des chapitres lus (URL/titres),
 saisie manuelle de la lecture (Notion ou formulaire), outil d'exploration (Evidence / Jupyter).

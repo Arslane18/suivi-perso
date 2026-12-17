@@ -157,7 +157,7 @@ where categorie = 'autre' group by 1 order by m desc;
 ## Feuille de route
 
 1. ✅ Socle local : WSL2 + Dagster + dbt + DuckDB + ActivityWatch PC
-2. Garmin (données brutes uniquement locales) ✅, ActivityWatch Android (en validation), lecture, saisie manuelle
+2. Garmin (données brutes uniquement locales) ✅, ActivityWatch Android ✅, lecture, saisie manuelle
 3. AWS : Terraform, Lambdas GitHub + musique → S3
 4. Bilan hebdomadaire (mail SES / Notion), agrégats uniquement
 5. CI GitHub Actions, qualité de données, Snowflake ou Iceberg/Athena

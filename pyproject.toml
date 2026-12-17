@@ -1,6 +1,6 @@
 [project]
 name = "suivi-perso"
-version = "0.1.0"
+version = "0.2.0"
 description = "Suivi personnel des habitudes : ActivityWatch, Garmin... orchestré par Dagster, transformé par dbt + DuckDB"
 readme = "README.md"
 requires-python = ">=3.12"
