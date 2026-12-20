@@ -68,6 +68,37 @@ _Dernière mise à jour : 20/12/2026. Copie de travail du cadrage tenu dans le p
 - **Référentiels** : `corrections_jeux.csv` (nom à chercher quand le titre ne convient pas) et `genres_jeux.csv` (un seul genre par jeu, choisi à la main).
 - **Marts** : `dim_jeu`, `fct_temps_jeu_jour`. Les lanceurs ne comptent pas comme du temps de jeu.
 
+## Modèle de données cible (v10, validé le 20/12)
+Schéma en flocon autour de `dim_calendrier`. Modélisation figée, **implémentation dbt à faire**. Source du schéma : [`modele-donnees-v10.drawio`](modele-donnees-v10.drawio).
+
+```mermaid
+erDiagram
+    dim_jeu ||--o{ dim_application : ""
+    dim_categorie ||--o{ dim_application : ""
+    dim_categorie ||--o{ dim_domaine : ""
+    dim_appareil ||--o{ fct_activitywatch_application : ""
+    dim_application ||--o{ fct_activitywatch_application : ""
+    dim_appareil ||--o{ fct_activitywatch_web : ""
+    dim_domaine ||--o{ fct_activitywatch_web : ""
+    dim_calendrier ||--o{ fct_activitywatch_application : ""
+    dim_calendrier ||--o{ fct_activitywatch_web : ""
+    dim_calendrier ||--o| fct_sommeil_nuit : ""
+    dim_calendrier ||--o{ fct_sommeil_phase : ""
+    dim_phase_sommeil ||--o{ fct_sommeil_phase : ""
+    dim_calendrier ||--o| fct_sante_jour : ""
+    dim_calendrier ||--o{ fct_activite_sportive : ""
+    dim_type_activite ||--o{ fct_activite_sportive : ""
+    dim_type_seance ||--o{ fct_activite_sportive : ""
+```
+
+- **ActivityWatch (haut du schéma validé le 17/12)** : deux faits au lieu de quatre. `fct_activitywatch_application` (journee, appareil_id, application_id, minutes_actives) et `fct_activitywatch_web` (journee, appareil_id, domaine_id, minutes_actives) remplacent `fct_journee_pc`, `fct_temps_ecran_app_jour`, `fct_temps_web_domaine_jour` et `fct_temps_jeu_jour`.
+- **Dimensions** : `dim_appareil` (appareil_id, hostname), `dim_application` (application_id, nom_application, application_cle = clé métier unique, jeu_id, categorie_id), `dim_jeu` (jeu_id, nom_jeu, genre), `dim_categorie` (categorie_id, nom_categorie), `dim_domaine` (domaine_id, domaine, categorie_id), `dim_calendrier`.
+- La catégorie dépend de l'application ou du domaine : elle est portée par les dimensions, plus par les faits. Le genre ne reste que dans `dim_jeu`. Colonnes `est_navigateur` et `type_appareil` supprimées : PC et téléphone se distinguent par `hostname` seul.
+- L'heure d'allumage du PC se recalcule depuis le staging (première activité du jour). Évolution possible : grain à l'heure avec une dimension heure.
+- **Sommeil** : `fct_sommeil_nuit`, une ligne par nuit (journee = réveil, heure_coucher, heure_lever, minutes_nuit, minutes_sommeil, nb_moments_agites, score_sommeil, vfc_nuit_ms). Les minutes par phase passent dans `fct_sommeil_phase` (journee, phase_id, minutes), avec `dim_phase_sommeil` (profond, léger, paradoxal, éveil). `minutes_nuit` (ex-`minutes_au_lit`) = endormissement → réveil détectés par la montre. Test à prévoir : somme des phases ≈ `minutes_nuit`.
+- **Sport** : une seule table de faits, `fct_activite_sportive`, une ligne par séance (activite_id, journee, type_activite_id, type_seance_id, debut_local, minutes, minutes_en_mouvement, distance_km, calories, fc_moyenne, fc_max). `dim_type_activite` (course, vélo, natation…) et `dim_type_seance` (Base, Tempo, Seuil, Sprint…, indépendant du type d'activité). Le type de séance reprend le libellé calculé par Garmin (`trainingEffectLabel` de l'activité), sans saisie manuelle. Mesures propres à un sport : à traiter quand elles arriveront.
+- **Santé du jour** : `fct_sante_jour`, reliée au seul calendrier : journee, pas, fc_repos, etages_montes, calories_actives, calories_repos (nouvelle), stress_moyen. Retirées : minutes d'intensité, distance, body battery.
+
 ## Restitution
 - **Exploration** : locale avec DuckDB UI (en lecture seule pour ne pas bloquer dbt), Jupyter, Evidence ; Metabase en Docker en option.
 - **Bilan hebdomadaire** : job Dagster le dimanche → mail HTML avec graphiques (via Amazon SES, pour pratiquer AWS) et/ou page Notion. Contient uniquement des agrégats.
@@ -82,7 +113,7 @@ _Dernière mise à jour : 20/12/2026. Copie de travail du cadrage tenu dans le p
 
 ## Feuille de route
 1. Socle local : WSL2 + Dagster + dbt + DuckDB + ActivityWatch PC, pipeline de bout en bout. **→ Fait, validé sur le PC.**
-2. Garmin, ActivityWatch Android, jeux, lecture (parsing des URL), saisie manuelle, outil d'exploration. **→ Garmin (v0.1.0) et ActivityWatch Android (v0.2.0) validés sur les vraies données ; jeux (IGDB) en place. Restent la lecture, la saisie manuelle et l'exploration. Refonte du modèle de données à venir.**
+2. Garmin, ActivityWatch Android, jeux, lecture (parsing des URL), saisie manuelle, outil d'exploration. **→ Garmin (v0.1.0) et ActivityWatch Android (v0.2.0) validés sur les vraies données ; jeux (IGDB) en place. Restent la lecture, la saisie manuelle et l'exploration. Modèle de données v10 validé (20/12), à implémenter.**
 3. AWS : Terraform, Lambdas GitHub et musique → S3, synchronisation avec le PC.
 4. Bilan hebdomadaire (mail / Notion).
 5. Bonus CV : CI/CD GitHub Actions, tests de qualité des données, Snowflake ou Iceberg/Athena, Docker Compose.
