@@ -52,16 +52,16 @@ def test_nuit_rattachee_au_jour_du_reveil_apres_un_coucher_tardif(entrepot):
 def test_nuit_classique(entrepot):
     row = entrepot.execute(
         "select journee, strftime(heure_coucher, '%H:%M'), strftime(heure_lever, '%H:%M'), "
-        "minutes_sommeil, minutes_profond, score_sommeil "
+        "minutes_sommeil, score_sommeil "
         "from marts.fct_sommeil_nuit where journee = '2026-11-10'"
     ).fetchone()
-    assert row == (date(2026, 11, 10), "23:30", "07:00", 420.0, 90.0, 80)
+    assert row == (date(2026, 11, 10), "23:30", "07:00", 420.0, 80)
 
 
 def test_nuit_du_passage_a_l_heure_d_hiver_dure_une_heure_de_plus(entrepot):
     row = entrepot.execute(
         "select strftime(heure_coucher, '%H:%M'), strftime(heure_lever, '%H:%M'), "
-        "minutes_au_lit, minutes_sommeil "
+        "minutes_nuit, minutes_sommeil "
         f"from marts.fct_sommeil_nuit where journee = '{NUIT_HEURE_HIVER}'"
     ).fetchone()
     assert row == ("23:30", "07:30", 540.0, 520.0)
@@ -97,3 +97,29 @@ def test_fc_repos_seulement_dans_la_sante_du_jour(entrepot):
         "where table_schema = 'marts' and column_name = 'fc_repos'"
     ).fetchall()
     assert tables == [("fct_sante_jour",)]
+
+
+def test_nuit_porte_les_moments_agites_sans_les_phases(entrepot):
+    row = entrepot.execute(
+        "select minutes_nuit, nb_moments_agites from marts.fct_sommeil_nuit "
+        "where journee = '2026-11-10'"
+    ).fetchone()
+    assert row == (450.0, 25)
+    colonnes = {
+        r[0]
+        for r in entrepot.execute(
+            "select column_name from information_schema.columns "
+            "where table_schema = 'marts' and table_name = 'fct_sommeil_nuit'"
+        ).fetchall()
+    }
+    assert not colonnes & {"minutes_profond", "minutes_leger", "minutes_paradoxal", "minutes_eveil"}
+
+
+def test_une_ligne_par_nuit_et_par_phase(entrepot):
+    phases = dict(
+        entrepot.execute(
+            "select d.nom_phase, f.minutes from marts.fct_sommeil_phase f "
+            "join marts.dim_phase_sommeil d using (phase_id) where f.journee = '2026-11-10'"
+        ).fetchall()
+    )
+    assert phases == {"profond": 90.0, "léger": 210.0, "paradoxal": 120.0, "éveil": 30.0}

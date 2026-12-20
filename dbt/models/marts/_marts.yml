@@ -173,3 +173,35 @@ models:
                 field: domaine_id
       - name: minutes_actives
         data_tests: [not_null]
+
+  - name: dim_phase_sommeil
+    description: Phases de sommeil (profond, léger, paradoxal, éveil).
+    columns:
+      - name: phase_id
+        data_tests: [unique, not_null]
+      - name: nom_phase
+        data_tests: [unique, not_null]
+
+  - name: fct_sommeil_phase
+    description: Une ligne par nuit et par phase. `journee` = jour du réveil.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "journee || '|' || phase_id"
+    columns:
+      - name: journee
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
+      - name: phase_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_phase_sommeil')
+                field: phase_id
+      - name: minutes
+        data_tests: [not_null]

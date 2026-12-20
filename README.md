@@ -137,6 +137,7 @@ duckdb -readonly ~/suivi-perso-data/warehouse/suivi.duckdb -ui
 |              | `stg_activitywatch__web`         | Onglet actif, domaine extrait (URL avec ou sans `https://`) |
 | intermediate | `int_activitywatch__fenetres_actives` | PC : fenêtres ∩ présence ; téléphone : écran allumé ; catégorisées |
 |              | `int_activitywatch__web_actif`   | Web ∩ navigateur au premier plan (∩ présence sur PC) |
+|              | `fct_sommeil_nuit`, `fct_sommeil_phase` | 1 ligne / nuit, et 1 / nuit et phase (`dim_phase_sommeil`) |
 | marts        | `dim_calendrier`                 | 1 ligne / jour : semaine, week-end, fériés       |
 |              | `dim_appareil`                   | 1 ligne / machine (`hostname`)                   |
 |              | `dim_application`                | 1 ligne / application, avec catégorie et jeu     |

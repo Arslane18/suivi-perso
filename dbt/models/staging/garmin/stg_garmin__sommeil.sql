@@ -19,12 +19,13 @@ select
     -- Durée réelle, calculée en GMT : l'écart entre les heures locales est faux d'une
     -- heure les nuits de changement d'heure.
     (cast(nuit ->> 'sleepEndTimestampGMT' as bigint)
-        - cast(nuit ->> 'sleepStartTimestampGMT' as bigint)) / 1000     as au_lit_s,
+        - cast(nuit ->> 'sleepStartTimestampGMT' as bigint)) / 1000     as nuit_s,
     cast(nuit ->> 'sleepTimeSeconds' as integer)                        as sommeil_s,
     cast(nuit ->> 'deepSleepSeconds' as integer)                        as profond_s,
     cast(nuit ->> 'lightSleepSeconds' as integer)                       as leger_s,
     cast(nuit ->> 'remSleepSeconds' as integer)                         as paradoxal_s,
     cast(nuit ->> 'awakeSleepSeconds' as integer)                       as eveil_s,
+    cast(data ->> 'restlessMomentsCount' as integer)                   as nb_moments_agites,
     cast(nuit -> 'sleepScores' -> 'overall' ->> 'value' as integer)     as score_sommeil,
     cast(data ->> 'restingHeartRate' as integer)                        as fc_repos,
     cast(data ->> 'avgOvernightHrv' as double)                          as vfc_nuit_ms

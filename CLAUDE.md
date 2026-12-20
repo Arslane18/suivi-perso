@@ -123,7 +123,7 @@ eux-mêmes le manifest dbt si `dbt/target/` est absent.
   `hostname` (`dim_appareil`). Sans fichier Android, le staging n'a que le PC
   (`fichiers_presents`). Les tests d'asset évitent de matérialiser un échec : le retry attend 2 × 60 s.
 - **Changement d'heure** : ne jamais calculer une durée avec des heures locales sans fuseau
-  (fausse d'une heure deux nuits par an) ; partir des horodatages GMT (`minutes_au_lit`).
+  (fausse d'une heure deux nuits par an) ; partir des horodatages GMT (`minutes_nuit`).
 
 ## État au 29/11/2026
 

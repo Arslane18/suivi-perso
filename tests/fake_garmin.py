@@ -38,6 +38,7 @@ def _sommeil(jour: str, coucher: datetime, lever: datetime, phases: dict[str, in
             "sleepScores": {"overall": {"value": 80, "qualifierKey": "GOOD"}},
         },
         "sleepLevels": [],
+        "restlessMomentsCount": 25,
         "restingHeartRate": 50,
         "avgOvernightHrv": 60.0,
     }
