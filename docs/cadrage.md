@@ -58,7 +58,7 @@ _Dernière mise à jour : 20/12/2026. Copie de travail du cadrage tenu dans le p
 ## Décisions de la phase 2 (ActivityWatch Android)
 - **Transport : synchro de l'appli ActivityWatch Android + Lien avec Windows (Phone Link).** L'appli dépose dans `Documents/ActivityWatchSync` une base SQLite (tables `buckets`, `events`, horodatages en ns UTC) avec tout l'historique du téléphone, réécrite à chaque synchro. Vue depuis WSL sous `/mnt/c/Users/<utilisateur>/CrossDevice/<téléphone>/storage/...` (`ANDROID_SYNC_DIR`).
 - **Ingestion** : même principe que le PC (partition = journée Europe/Paris, Parquet réécrit en entier, même schéma brut). La base est copiée en local avant lecture. Rattrapage + reprise des 2 derniers jours (synchro tardive).
-- **Modèle** : colonne `appareil` (`pc` | `telephone`) dans le staging, l'intermédiaire et les marts d'écran et de web. `fct_journee_pc` reste PC seul.
+- **Modèle** : colonne `appareil` (`pc` | `telephone`) dans le staging, l'intermédiaire et les marts d'écran et de web. Dans les marts, remplacée depuis le modèle v10 par `dim_appareil` (`hostname`).
 - **Temps actif sur téléphone** : pas de bucket AFK, le watcher ne journalise que l'écran allumé, donc écran allumé = actif. Le lanceur d'écran d'accueil compte comme `systeme`.
 - **Web sur téléphone** : les URL n'ont pas de `https://` ; le domaine est extrait avec un schéma facultatif. Navigation privée exclue, comme sur PC.
 - **Hors périmètre pour l'instant** : buckets `media.playback` (musique) et `os.lockscreen.unlocks` (déverrouillages), présents dans le brut mais pas modélisés.
