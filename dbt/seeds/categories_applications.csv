@@ -10,8 +10,8 @@ battle.net.exe,lanceur,false
 riotclientux.exe,lanceur,false
 leagueclientux.exe,gaming,false
 league of legends.exe,gaming,false
-discord.exe,social,false
-whatsapp.exe,social,false
+discord.exe,reseaux_sociaux,false
+whatsapp.exe,messagerie,false
 spotify.exe,musique,false
 deezer.exe,musique,false
 explorer.exe,systeme,false
@@ -30,10 +30,10 @@ steamwebhelper.exe,lanceur,false
 tftclient-win64-shipping.exe,gaming,false
 chrome,navigateur,true
 nothing launcher,systeme,false
-discord,social,false
-instagram,social,false
-snapchat,social,false
-linkedin,social,false
-messages,social,false
+discord,reseaux_sociaux,false
+instagram,reseaux_sociaux,false
+snapchat,reseaux_sociaux,false
+linkedin,reseaux_sociaux,false
+messages,messagerie,false
 deezer,musique,false
 spotify,musique,false
