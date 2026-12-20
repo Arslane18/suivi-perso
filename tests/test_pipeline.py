@@ -187,3 +187,41 @@ def test_calendrier_jours_feries_francais(entrepot):
     assert feries["05-14"] == "Ascension"
     assert feries["05-25"] == "Lundi de Pentecôte"
     assert feries["11-11"] == "Armistice 1918"
+
+
+def test_dim_appareil_une_ligne_par_hostname(entrepot):
+    hostnames = [
+        r[0]
+        for r in entrepot.execute(
+            "select hostname from marts.dim_appareil order by hostname"
+        ).fetchall()
+    ]
+    assert hostnames == ["pc-test", HOSTNAME_TELEPHONE]
+
+
+def test_dim_application_porte_la_categorie(entrepot):
+    categories = dict(
+        entrepot.execute(
+            "select a.application_cle, c.nom_categorie from marts.dim_application a "
+            "join marts.dim_categorie c using (categorie_id) "
+            "where a.application_cle in ('code.exe', 'brave.exe', 'eldenring.exe', 'instagram')"
+        ).fetchall()
+    )
+    assert categories == {
+        "code.exe": "dev",
+        "brave.exe": "navigateur",
+        "eldenring.exe": "autre",
+        "instagram": "social",
+    }
+
+
+def test_dim_domaine_porte_la_categorie_et_ignore_le_prive(entrepot):
+    categories = dict(
+        entrepot.execute(
+            "select d.domaine, c.nom_categorie from marts.dim_domaine d "
+            "join marts.dim_categorie c using (categorie_id)"
+        ).fetchall()
+    )
+    assert categories["youtube.com"] == "video"
+    assert categories["github.com"] == "dev"
+    assert "secret.example" not in categories

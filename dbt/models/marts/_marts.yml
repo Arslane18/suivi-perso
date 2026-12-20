@@ -130,3 +130,55 @@ models:
               arguments:
                 to: ref('dim_jeu')
                 field: jeu_id
+
+  - name: dim_appareil
+    description: Une ligne par machine (PC ou téléphone), identifiée par son hostname.
+    columns:
+      - name: appareil_id
+        data_tests: [unique, not_null]
+      - name: hostname
+        data_tests: [unique, not_null]
+
+  - name: dim_categorie
+    description: Catégories des applications et des domaines web.
+    columns:
+      - name: categorie_id
+        data_tests: [unique, not_null]
+      - name: nom_categorie
+        data_tests: [unique, not_null]
+
+  - name: dim_application
+    description: Une ligne par application utilisée. `application_cle` est la clé métier.
+    columns:
+      - name: application_id
+        data_tests: [unique, not_null]
+      - name: application_cle
+        data_tests: [unique, not_null]
+      - name: categorie_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_categorie')
+                field: categorie_id
+      - name: jeu_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_jeu')
+                field: jeu_id
+
+  - name: dim_domaine
+    description: Une ligne par domaine web visité, hors navigation privée.
+    columns:
+      - name: domaine_id
+        data_tests: [unique, not_null]
+      - name: domaine
+        data_tests: [unique, not_null]
+      - name: categorie_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_categorie')
+                field: categorie_id
