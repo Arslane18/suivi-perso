@@ -43,7 +43,7 @@ models:
 
   - name: fct_sante_jour
     description: >
-      Résumé quotidien Garmin (pas, FC de repos, minutes d'intensité, body battery, stress),
+      Résumé quotidien Garmin (pas, FC de repos, étages, calories actives et au repos, stress),
       sur le jour calendaire (minuit → minuit), uniquement les jours où la montre est portée.
     columns:
       - name: journee

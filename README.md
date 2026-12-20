@@ -139,6 +139,7 @@ duckdb -readonly ~/suivi-perso-data/warehouse/suivi.duckdb -ui
 |              | `int_activitywatch__web_actif`   | Web ∩ navigateur au premier plan (∩ présence sur PC) |
 |              | `fct_sommeil_nuit`, `fct_sommeil_phase` | 1 ligne / nuit, et 1 / nuit et phase (`dim_phase_sommeil`) |
 |              | `fct_activite_sportive`          | 1 ligne / séance (`dim_type_activite`, `dim_type_seance`) |
+|              | `fct_sante_jour`                 | 1 ligne / jour : pas, FC de repos, calories, stress |
 | marts        | `dim_calendrier`                 | 1 ligne / jour : semaine, week-end, fériés       |
 |              | `dim_appareil`                   | 1 ligne / machine (`hostname`)                   |
 |              | `dim_application`                | 1 ligne / application, avec catégorie et jeu     |

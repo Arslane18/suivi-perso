@@ -93,10 +93,10 @@ def test_activite_en_heure_locale_sans_doublon(entrepot):
 
 def test_resume_jour_stress_inconnu_en_null(entrepot):
     row = entrepot.execute(
-        "select pas, minutes_intensite_equivalentes, stress_moyen "
+        "select pas, calories_actives, calories_repos, stress_moyen "
         "from marts.fct_sante_jour where journee = '2026-11-11'"
     ).fetchone()
-    assert row == (10000, 50, None)
+    assert row == (10000, 500, 1700, None)
 
 
 def test_fc_repos_seulement_dans_la_sante_du_jour(entrepot):
@@ -131,3 +131,23 @@ def test_une_ligne_par_nuit_et_par_phase(entrepot):
         ).fetchall()
     )
     assert phases == {"profond": 90.0, "léger": 210.0, "paradoxal": 120.0, "éveil": 30.0}
+
+
+def test_sante_du_jour_limitee_aux_colonnes_du_modele(entrepot):
+    colonnes = [
+        r[0]
+        for r in entrepot.execute(
+            "select column_name from information_schema.columns "
+            "where table_schema = 'marts' and table_name = 'fct_sante_jour' "
+            "order by ordinal_position"
+        ).fetchall()
+    ]
+    assert colonnes == [
+        "journee",
+        "pas",
+        "fc_repos",
+        "etages_montes",
+        "calories_actives",
+        "calories_repos",
+        "stress_moyen",
+    ]

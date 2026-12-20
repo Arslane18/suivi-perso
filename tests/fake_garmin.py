@@ -52,6 +52,7 @@ def _resume(jour: str, stress: int) -> dict:
         "moderateIntensityMinutes": 20,
         "vigorousIntensityMinutes": 15,
         "activeKilocalories": 500.4,
+        "bmrKilocalories": 1700.0,
         "totalDistanceMeters": 8000,
         "floorsAscended": 5.0,
         "bodyBatteryHighestValue": 90,
