@@ -182,3 +182,65 @@ models:
               arguments:
                 to: ref('dim_categorie')
                 field: categorie_id
+
+  - name: fct_activitywatch_application
+    description: Temps actif par journée, appareil et application.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "journee || '|' || appareil_id || '|' || application_id"
+    columns:
+      - name: journee
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
+      - name: appareil_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_appareil')
+                field: appareil_id
+      - name: application_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_application')
+                field: application_id
+      - name: minutes_actives
+        data_tests: [not_null]
+
+  - name: fct_activitywatch_web
+    description: Temps web actif par journée, appareil et domaine, hors navigation privée.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "journee || '|' || appareil_id || '|' || domaine_id"
+    columns:
+      - name: journee
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
+      - name: appareil_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_appareil')
+                field: appareil_id
+      - name: domaine_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_domaine')
+                field: domaine_id
+      - name: minutes_actives
+        data_tests: [not_null]

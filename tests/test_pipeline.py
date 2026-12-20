@@ -136,7 +136,11 @@ def test_applications_du_telephone_sont_categorisees(entrepot):
             "where appareil = 'telephone' group by all"
         ).fetchall()
     )
-    assert categories == {"Chrome": "navigateur", "Instagram": "social", "Discord": "social"}
+    assert categories == {
+        "Chrome": "navigateur",
+        "Instagram": "reseaux_sociaux",
+        "Discord": "reseaux_sociaux",
+    }
 
 
 def test_web_du_telephone_url_sans_schema_et_hors_prive(entrepot):
@@ -211,7 +215,7 @@ def test_dim_application_porte_la_categorie(entrepot):
         "code.exe": "dev",
         "brave.exe": "navigateur",
         "eldenring.exe": "autre",
-        "instagram": "social",
+        "instagram": "reseaux_sociaux",
     }
 
 
@@ -225,3 +229,53 @@ def test_dim_domaine_porte_la_categorie_et_ignore_le_prive(entrepot):
     assert categories["youtube.com"] == "video"
     assert categories["github.com"] == "dev"
     assert "secret.example" not in categories
+
+
+def test_fct_application_temps_par_appareil_et_application(entrepot):
+    minutes = dict(
+        entrepot.execute(
+            "select a.application_cle, f.minutes_actives "
+            "from marts.fct_activitywatch_application f "
+            "join marts.dim_application a using (application_id) "
+            "join marts.dim_appareil p using (appareil_id) "
+            "where f.journee = '2026-11-11' and p.hostname = 'pc-test'"
+        ).fetchall()
+    )
+    assert minutes == {"code.exe": 120.0, "brave.exe": 50.0, "eldenring.exe": 90.0}
+
+
+def test_fct_web_temps_par_domaine_hors_prive(entrepot):
+    lignes = entrepot.execute(
+        "select d.domaine, f.minutes_actives from marts.fct_activitywatch_web f "
+        "join marts.dim_domaine d using (domaine_id) "
+        "join marts.dim_appareil p using (appareil_id) "
+        "where f.journee = '2026-11-11' and p.hostname = ?",
+        [HOSTNAME_TELEPHONE],
+    ).fetchall()
+    assert lignes == [("youtube.com", 20.0)]
+
+
+@pytest.mark.parametrize(
+    ("nouveau", "ancien"),
+    [
+        ("fct_activitywatch_application", "fct_temps_ecran_app_jour"),
+        ("fct_activitywatch_web", "fct_temps_web_domaine_jour"),
+    ],
+)
+def test_nouveaux_faits_ont_les_memes_totaux_que_les_anciens(entrepot, nouveau, ancien):
+    ecarts = entrepot.execute(
+        f"""
+        with n as (
+            select f.journee, p.hostname, sum(f.minutes_actives) as minutes
+            from marts.{nouveau} f join marts.dim_appareil p using (appareil_id)
+            group by all
+        ),
+        a as (
+            select journee, hostname, sum(minutes_actives) as minutes
+            from marts.{ancien} group by all
+        )
+        select * from n full join a using (journee, hostname)
+        where n.minutes is null or a.minutes is null or abs(n.minutes - a.minutes) > 0.5
+        """
+    ).fetchall()
+    assert ecarts == []
