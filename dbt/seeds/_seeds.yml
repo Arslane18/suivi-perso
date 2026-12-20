@@ -4,10 +4,10 @@ seeds:
   - name: categories_applications
     description: >
       Nom d'exécutable Windows (en minuscules) → catégorie. Toute application absente
-      tombe dans « autre » : regarder `fct_temps_ecran_app_jour` pour repérer les jeux
+      tombe dans « autre » : regarder `fct_activitywatch_application` pour repérer les jeux
       et applications à ajouter ici.
     config:
-      column_types: {application_cle: varchar, categorie: varchar, est_navigateur: boolean}
+      column_types: {application_cle: varchar, categorie: varchar}
     columns:
       - name: application_cle
         data_tests: [unique, not_null]
@@ -36,3 +36,23 @@ seeds:
     columns:
       - name: nom_jeu
         data_tests: [unique, not_null]
+  - name: types_activite
+    description: >
+      Code de sport Garmin (`typeKey`) → nom. Un code absent est affiché tel quel.
+    config:
+      column_types: {code_garmin: varchar, nom_type_activite: varchar}
+    columns:
+      - name: code_garmin
+        data_tests: [unique, not_null]
+      - name: nom_type_activite
+        data_tests: [not_null]
+  - name: types_seance
+    description: >
+      Libellé d'entraînement Garmin (`trainingEffectLabel`) → nom. Un code absent est affiché tel quel.
+    config:
+      column_types: {code_garmin: varchar, nom_type_seance: varchar}
+    columns:
+      - name: code_garmin
+        data_tests: [unique, not_null]
+      - name: nom_type_seance
+        data_tests: [not_null]

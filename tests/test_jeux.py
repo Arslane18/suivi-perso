@@ -244,7 +244,8 @@ def test_genre_choisi_dans_le_referentiel(entrepot):
 
 def test_un_seul_genre_par_jeu_donc_le_temps_n_est_pas_repete(entrepot):
     rows = entrepot.execute(
-        "select j.genre, sum(f.minutes_actives) from marts.fct_temps_jeu_jour f "
+        "select j.genre, sum(f.minutes_actives) from marts.fct_activitywatch_application f "
+        "join marts.dim_application a using (application_id) "
         "join marts.dim_jeu j using (jeu_id) where f.journee = '2026-11-21' group by 1"
     ).fetchall()
     assert rows == [("à classer", 60.0)]
@@ -252,7 +253,10 @@ def test_un_seul_genre_par_jeu_donc_le_temps_n_est_pas_repete(entrepot):
 
 def test_jeu_reconnu_compte_dans_le_temps_de_jeu(entrepot):
     minutes = entrepot.execute(
-        "select minutes_gaming from marts.fct_journee_pc where journee = '2026-11-21'"
+        "select sum(f.minutes_actives) from marts.fct_activitywatch_application f "
+        "join marts.dim_application a using (application_id) "
+        "join marts.dim_categorie c using (categorie_id) "
+        "where f.journee = '2026-11-21' and c.nom_categorie = 'gaming'"
     ).fetchone()[0]
     assert minutes == 60.0
 

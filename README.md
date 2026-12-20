@@ -137,21 +137,31 @@ duckdb -readonly ~/suivi-perso-data/warehouse/suivi.duckdb -ui
 |              | `stg_activitywatch__web`         | Onglet actif, domaine extrait (URL avec ou sans `https://`) |
 | intermediate | `int_activitywatch__fenetres_actives` | PC : fenêtres ∩ présence ; téléphone : écran allumé ; catégorisées |
 |              | `int_activitywatch__web_actif`   | Web ∩ navigateur au premier plan (∩ présence sur PC) |
-| marts        | `dim_jeu`                        | 1 ligne / jeu reconnu, avec son genre            |
-| marts        | `fct_temps_jeu_jour`             | temps de jeu par jour et par jeu                 |
+|              | `fct_sommeil_nuit`, `fct_sommeil_phase` | 1 ligne / nuit, et 1 / nuit et phase (`dim_phase_sommeil`) |
+|              | `fct_activite_sportive`          | 1 ligne / séance (`dim_type_activite`, `dim_type_seance`) |
+|              | `fct_sante_jour`                 | 1 ligne / jour : pas, FC de repos, calories, stress |
 | marts        | `dim_calendrier`                 | 1 ligne / jour : semaine, week-end, fériés       |
-| marts        | `fct_journee_pc`                 | 1 ligne / jour : début, fin, minutes par usage (PC seul) |
-|              | `fct_temps_ecran_app_jour`       | Minutes par application, par `appareil`          |
-|              | `fct_temps_web_domaine_jour`     | Minutes par domaine et par `appareil` (hors navigation privée) |
+|              | `dim_appareil`                   | 1 ligne / machine (`hostname`)                   |
+|              | `dim_application`                | 1 ligne / application, avec catégorie et jeu     |
+|              | `dim_domaine`                    | 1 ligne / domaine web, avec catégorie            |
+|              | `dim_categorie`                  | Catégories d'applications et de domaines         |
+|              | `dim_jeu`                        | 1 ligne / jeu reconnu, avec son genre            |
+|              | `fct_activitywatch_application`  | Minutes par jour, appareil et application        |
+|              | `fct_activitywatch_web`          | Minutes par jour, appareil et domaine (hors navigation privée) |
 
-`appareil` vaut `pc` ou `telephone`. Sans fichier Android, le staging n'a que le PC.
+`appareil` (`pc` | `telephone`) existe en staging et en intermédiaire ; dans les marts, les
+machines se distinguent par `hostname`. Le temps web est déjà compté dans celui du navigateur.
+Sans fichier Android, le staging n'a que le PC.
 
 **Catégories** : `dbt/seeds/categories_applications.csv` et `categories_domaines.csv`. Les
 applications inconnues tombent dans `autre`. Pour trouver les jeux à ajouter :
 
 ```sql
-select application, sum(minutes_actives) m from marts.fct_temps_ecran_app_jour
-where categorie = 'autre' group by 1 order by m desc;
+select a.nom_application, sum(f.minutes_actives) m
+from marts.fct_activitywatch_application f
+join marts.dim_application a using (application_id)
+join marts.dim_categorie c using (categorie_id)
+where c.nom_categorie = 'autre' group by 1 order by m desc;
 ```
 
 ## Feuille de route

@@ -1,59 +1,6 @@
 version: 2
 
 models:
-  - name: fct_journee_pc
-    description: >
-      Une ligne par journée (minuit → minuit) et par PC. `premiere_activite` et
-      `derniere_activite` bornent l'usage du PC ce jour-là, `minutes_*` = temps actif hors AFK.
-    data_tests:
-      - unique:
-          arguments:
-            column_name: "journee || '|' || hostname"
-    columns:
-      - name: journee
-        data_tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('dim_calendrier')
-                field: journee
-      - name: minutes_actives
-        data_tests: [not_null]
-
-  - name: fct_temps_ecran_app_jour
-    description: >
-      Temps actif par application, appareil et journée. Sur le téléphone, le temps actif =
-      écran allumé (le watcher Android ne logge pas le reste) ; `application` y est le nom de l'appli.
-    columns:
-      - name: appareil
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values: ["pc", "telephone"]
-      - name: categorie
-        data_tests: [not_null]
-      - name: journee
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_calendrier')
-                field: journee
-
-  - name: fct_temps_web_domaine_jour
-    description: Temps web actif (navigateur au premier plan) par appareil, domaine et journée, hors navigation privée.
-    columns:
-      - name: appareil
-        data_tests: [not_null]
-      - name: domaine
-        data_tests: [not_null]
-      - name: journee
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_calendrier')
-                field: journee
-
   - name: fct_sommeil_nuit
     description: Une ligne par nuit (Garmin). `journee` = jour calendaire du réveil (clé).
     columns:
@@ -80,10 +27,23 @@ models:
               arguments:
                 to: ref('dim_calendrier')
                 field: journee
+      - name: type_activite_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_type_activite')
+                field: type_activite_id
+      - name: type_seance_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_type_seance')
+                field: type_seance_id
 
   - name: fct_sante_jour
     description: >
-      Résumé quotidien Garmin (pas, FC de repos, minutes d'intensité, body battery, stress),
+      Résumé quotidien Garmin (pas, FC de repos, étages, calories actives et au repos, stress),
       sur le jour calendaire (minuit → minuit), uniquement les jours où la montre est portée.
     columns:
       - name: journee
@@ -113,8 +73,64 @@ models:
       - name: genre
         data_tests: [not_null]
 
-  - name: fct_temps_jeu_jour
-    description: Temps de jeu actif par journée, PC et jeu.
+  - name: dim_appareil
+    description: Une ligne par machine (PC ou téléphone), identifiée par son hostname.
+    columns:
+      - name: appareil_id
+        data_tests: [unique, not_null]
+      - name: hostname
+        data_tests: [unique, not_null]
+
+  - name: dim_categorie
+    description: Catégories des applications et des domaines web.
+    columns:
+      - name: categorie_id
+        data_tests: [unique, not_null]
+      - name: nom_categorie
+        data_tests: [unique, not_null]
+
+  - name: dim_application
+    description: Une ligne par application utilisée. `application_cle` est la clé métier.
+    columns:
+      - name: application_id
+        data_tests: [unique, not_null]
+      - name: application_cle
+        data_tests: [unique, not_null]
+      - name: categorie_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_categorie')
+                field: categorie_id
+      - name: jeu_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_jeu')
+                field: jeu_id
+
+  - name: dim_domaine
+    description: Une ligne par domaine web visité, hors navigation privée.
+    columns:
+      - name: domaine_id
+        data_tests: [unique, not_null]
+      - name: domaine
+        data_tests: [unique, not_null]
+      - name: categorie_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_categorie')
+                field: categorie_id
+
+  - name: fct_activitywatch_application
+    description: Temps actif par journée, appareil et application.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "journee || '|' || appareil_id || '|' || application_id"
     columns:
       - name: journee
         data_tests:
@@ -123,10 +139,98 @@ models:
               arguments:
                 to: ref('dim_calendrier')
                 field: journee
-      - name: jeu_id
+      - name: appareil_id
         data_tests:
           - not_null
           - relationships:
               arguments:
-                to: ref('dim_jeu')
-                field: jeu_id
+                to: ref('dim_appareil')
+                field: appareil_id
+      - name: application_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_application')
+                field: application_id
+      - name: minutes_actives
+        data_tests: [not_null]
+
+  - name: fct_activitywatch_web
+    description: Temps web actif par journée, appareil et domaine, hors navigation privée.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "journee || '|' || appareil_id || '|' || domaine_id"
+    columns:
+      - name: journee
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
+      - name: appareil_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_appareil')
+                field: appareil_id
+      - name: domaine_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_domaine')
+                field: domaine_id
+      - name: minutes_actives
+        data_tests: [not_null]
+
+  - name: dim_phase_sommeil
+    description: Phases de sommeil (profond, léger, paradoxal, éveil).
+    columns:
+      - name: phase_id
+        data_tests: [unique, not_null]
+      - name: nom_phase
+        data_tests: [unique, not_null]
+
+  - name: fct_sommeil_phase
+    description: Une ligne par nuit et par phase. `journee` = jour du réveil.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "journee || '|' || phase_id"
+    columns:
+      - name: journee
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendrier')
+                field: journee
+      - name: phase_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_phase_sommeil')
+                field: phase_id
+      - name: minutes
+        data_tests: [not_null]
+
+  - name: dim_type_activite
+    description: Types d’activité sportive.
+    columns:
+      - name: type_activite_id
+        data_tests: [unique, not_null]
+      - name: nom_type_activite
+        data_tests: [not_null]
+
+  - name: dim_type_seance
+    description: Types de séance (libellé d’entraînement Garmin).
+    columns:
+      - name: type_seance_id
+        data_tests: [unique, not_null]
+      - name: nom_type_seance
+        data_tests: [not_null]

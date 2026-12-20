@@ -45,8 +45,7 @@ select
     cast(i.debut_local as date) as journee,
     -- Un jeu reconnu par IGDB compte comme du jeu, même absent du référentiel.
     case when j.jeu_id is not null then 'gaming' else coalesce(c.categorie, 'autre') end as categorie,
-    j.jeu_id,
-    coalesce(c.est_navigateur, false)                       as est_navigateur
+    j.jeu_id
 from intersection as i
 left join {{ ref('categories_applications') }} as c
     on i.application_cle = c.application_cle

@@ -7,6 +7,7 @@ select
     cast(data ->> 'moderateIntensityMinutes' as integer)       as minutes_intensite_moderee,
     cast(data ->> 'vigorousIntensityMinutes' as integer)       as minutes_intensite_vigoureuse,
     cast(data ->> 'activeKilocalories' as double)              as calories_actives,
+    cast(data ->> 'bmrKilocalories' as double)                 as calories_repos,
     cast(data ->> 'totalDistanceMeters' as double)             as distance_m,
     cast(data ->> 'floorsAscended' as double)                  as etages_montes,
     cast(data ->> 'bodyBatteryHighestValue' as integer)        as body_battery_max,

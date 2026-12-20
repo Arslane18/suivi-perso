@@ -39,8 +39,8 @@ WSL2 Ubuntu (systemd) : Dagster daemon + webserver (services systemd --user)
 ```
 
 - Jeux : `assets/jeux.py` cherche dans IGDB les titres des jeux probables (`raw_igdb_jeux`,
-  secrets dans `~/suivi-perso-data/secrets/igdb.env`, à ne jamais lire) → `dim_jeu`,
-  `fct_temps_jeu_jour`. Genre : un seul par jeu, écrit par l'utilisateur dans `genres_jeux.csv`. Les lanceurs (`lanceur`) ne sont pas du temps de jeu.
+  secrets dans `~/suivi-perso-data/secrets/igdb.env`, à ne jamais lire) → `dim_jeu`
+  (rattachée à `dim_application`). Genre : un seul par jeu, écrit par l'utilisateur dans `genres_jeux.csv`. Les lanceurs (`lanceur`) ne sont pas du temps de jeu.
 - `src/suivi_perso/` : `config.py` (tout vient de variables d'env), `utils.py` (parse_ts, chemin de partition, écriture Parquet atomique), `sources/` (un module par accès à une source : `activitywatch`, `activitywatch_android`,
   `garmin` (tokens uniquement), `igdb`), `partitions.py` (partitions quotidiennes),
   `evenements_activitywatch.py` (extraction brute commune PC/téléphone),
@@ -119,10 +119,11 @@ eux-mêmes le manifest dbt si `dbt/target/` est absent.
   SQLite) puis extrait la journée de la partition. Pas de bucket AFK : écran allumé = actif, donc le
   téléphone saute la jointure de présence (`int_activitywatch__fenetres_actives`). Les URL
   Android n'ont pas de `https://` (domaine extrait avec schéma facultatif). `appareil` = `pc` |
-  `telephone` ; `fct_journee_pc` reste PC seul. Sans fichier Android, le staging n'a que le PC
+  `telephone` en staging et intermédiaire ; les marts distinguent les machines par
+  `hostname` (`dim_appareil`). Sans fichier Android, le staging n'a que le PC
   (`fichiers_presents`). Les tests d'asset évitent de matérialiser un échec : le retry attend 2 × 60 s.
 - **Changement d'heure** : ne jamais calculer une durée avec des heures locales sans fuseau
-  (fausse d'une heure deux nuits par an) ; partir des horodatages GMT (`minutes_au_lit`).
+  (fausse d'une heure deux nuits par an) ; partir des horodatages GMT (`minutes_nuit`).
 
 ## État au 29/11/2026
 
@@ -132,8 +133,8 @@ Phase 1 **validée sur la vraie machine** : WSL en NAT, ActivityWatch (aw-server
 (bucket `aw-watcher-web-brave_ARSLANE` ; un bucket orphelin `aw-watcher-web-brave` d'1 événement
 vide, sans effet). Seeds complétés (jeux, Novel-keepers).
 
-Reste : `deploy/windows/demarrer-wsl-au-login.ps1` (démarrage auto, jamais testé) et vérifier
-après un reboot que l'IP `auto` et l'écoute 0.0.0.0 tiennent.
+Démarrage auto (`deploy/windows/demarrer-wsl-au-login.ps1`) validé : l'ingestion se lance à
+chaque allumage du PC, l'IP `auto` et l'écoute 0.0.0.0 tiennent après un reboot.
 
 ## Phase 2 : Garmin en place (release v0.1.0, 01/12/2026)
 
@@ -141,7 +142,9 @@ Garmin (sommeil, résumé quotidien, activités → `fct_sommeil_nuit`, `fct_act
 `fct_sante_jour`) est mergé sur `main` et validé contre la vraie API (comptes des marts vérifiés
 le 30/11). Activation : `make garmin-login`, `make install`, `make restart`. Repli si l'API
 casse : export RGPD / fichiers FIT. Versions : tag `vX.Y.Z` + release GitHub, et monter
-`version` dans `pyproject.toml` avant de tagger. Release v0.2.0 (17/12) : ActivityWatch Android,
+`version` dans `pyproject.toml` avant de tagger. **À chaque release, mettre à jour
+`docs/cadrage.md`** (date, feuille de route, décisions, points ouverts), puis reporter les
+changements dans le projet claude.ai « Suivi personel ». Release v0.2.0 (17/12) : ActivityWatch Android,
 validé sur la vraie base du téléphone (colonne `appareil` : `pc` | `telephone`).
 
 ## Points mineurs mis de côté (relecture du 30/11/2026)

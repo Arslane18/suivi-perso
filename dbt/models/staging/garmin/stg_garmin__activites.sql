@@ -4,6 +4,8 @@ select
     cast(data ->> 'activityId' as bigint)                                as activite_id,
     data ->> 'activityName'                                              as nom,
     data -> 'activityType' ->> 'typeKey'                                 as type_activite,
+    -- « UNKNOWN » : Garmin n'a pas pu qualifier la séance.
+    nullif(data ->> 'trainingEffectLabel', 'UNKNOWN')                    as type_seance,
     timezone('{{ var("timezone") }}',
         timezone('UTC', strptime(data ->> 'startTimeGMT', '%Y-%m-%d %H:%M:%S')))  as debut_local,
     cast(data ->> 'duration' as double)                                  as duree_s,

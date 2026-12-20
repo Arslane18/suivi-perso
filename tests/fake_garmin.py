@@ -38,6 +38,7 @@ def _sommeil(jour: str, coucher: datetime, lever: datetime, phases: dict[str, in
             "sleepScores": {"overall": {"value": 80, "qualifierKey": "GOOD"}},
         },
         "sleepLevels": [],
+        "restlessMomentsCount": 25,
         "restingHeartRate": 50,
         "avgOvernightHrv": 60.0,
     }
@@ -51,6 +52,7 @@ def _resume(jour: str, stress: int) -> dict:
         "moderateIntensityMinutes": 20,
         "vigorousIntensityMinutes": 15,
         "activeKilocalories": 500.4,
+        "bmrKilocalories": 1700.0,
         "totalDistanceMeters": 8000,
         "floorsAscended": 5.0,
         "bodyBatteryHighestValue": 90,
@@ -76,6 +78,7 @@ def releve_synthetique(jour: str) -> ReleveGarmin:
             "calories": 450.0,
             "averageHR": 150.0,
             "maxHR": 175.0,
+            "trainingEffectLabel": "TEMPO",
         }
         phases = {"deep": 5400, "light": 12600, "rem": 7200, "awake": 1800}
         return ReleveGarmin(
@@ -90,6 +93,16 @@ def releve_synthetique(jour: str) -> ReleveGarmin:
             jour=jour,
             sommeil=_sommeil(jour, t(11, 1, 30), t(11, 8, 30), phases),
             resume_jour=_resume(jour, stress=-1),
+            # Sport absent du référentiel, sans libellé d'entraînement.
+            activites=[
+                {
+                    "activityId": 1002,
+                    "activityType": {"typeKey": "bouldering"},
+                    "startTimeLocal": "2026-11-11 12:00:00",
+                    "startTimeGMT": "2026-11-11 11:00:00",
+                    "duration": 1800.0,
+                }
+            ],
         )
     if jour == NUIT_HEURE_HIVER:
         coucher = datetime(2027, 10, 30, 23, 30, tzinfo=PARIS)

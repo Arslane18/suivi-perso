@@ -1,17 +1,11 @@
 -- Une ligne par jour calendaire (minuit → minuit) où la montre a été portée.
 select
-    date_calendrier                                                as journee,
+    date_calendrier             as journee,
     pas,
     fc_repos,
-    minutes_intensite_moderee,
-    minutes_intensite_vigoureuse,
-    -- Recommandation OMS : 1 min vigoureuse = 2 min modérées.
-    minutes_intensite_moderee + 2 * minutes_intensite_vigoureuse   as minutes_intensite_equivalentes,
-    round(calories_actives)                                        as calories_actives,
-    round(distance_m / 1000, 2)                                    as distance_km,
     etages_montes,
-    body_battery_max,
-    body_battery_min,
+    round(calories_actives)     as calories_actives,
+    round(calories_repos)       as calories_repos,
     stress_moyen
 from {{ ref('stg_garmin__resume_jour') }}
 where pas is not null

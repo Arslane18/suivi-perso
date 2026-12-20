@@ -52,16 +52,16 @@ def test_nuit_rattachee_au_jour_du_reveil_apres_un_coucher_tardif(entrepot):
 def test_nuit_classique(entrepot):
     row = entrepot.execute(
         "select journee, strftime(heure_coucher, '%H:%M'), strftime(heure_lever, '%H:%M'), "
-        "minutes_sommeil, minutes_profond, score_sommeil "
+        "minutes_sommeil, score_sommeil "
         "from marts.fct_sommeil_nuit where journee = '2026-11-10'"
     ).fetchone()
-    assert row == (date(2026, 11, 10), "23:30", "07:00", 420.0, 90.0, 80)
+    assert row == (date(2026, 11, 10), "23:30", "07:00", 420.0, 80)
 
 
 def test_nuit_du_passage_a_l_heure_d_hiver_dure_une_heure_de_plus(entrepot):
     row = entrepot.execute(
         "select strftime(heure_coucher, '%H:%M'), strftime(heure_lever, '%H:%M'), "
-        "minutes_au_lit, minutes_sommeil "
+        "minutes_nuit, minutes_sommeil "
         f"from marts.fct_sommeil_nuit where journee = '{NUIT_HEURE_HIVER}'"
     ).fetchone()
     assert row == ("23:30", "07:30", 540.0, 520.0)
@@ -77,18 +77,26 @@ def test_montre_pas_portee_absente_des_marts(entrepot):
 
 def test_activite_en_heure_locale_sans_doublon(entrepot):
     rows = entrepot.execute(
-        "select journee, strftime(debut_local, '%H:%M'), type_activite, minutes, distance_km "
-        "from marts.fct_activite_sportive"
+        "select f.journee, strftime(f.debut_local, '%H:%M'), a.nom_type_activite, "
+        "s.nom_type_seance, f.minutes, f.distance_km "
+        "from marts.fct_activite_sportive f "
+        "join marts.dim_type_activite a using (type_activite_id) "
+        "left join marts.dim_type_seance s using (type_seance_id) "
+        "order by f.journee"
     ).fetchall()
-    assert rows == [(date(2026, 11, 10), "18:00", "running", 45.0, 7.5)]
+    assert rows == [
+        (date(2026, 11, 10), "18:00", "course", "Tempo", 45.0, 7.5),
+        # Code Garmin gardé tel quel s'il n'est pas traduit ; pas de type de séance.
+        (date(2026, 11, 11), "12:00", "bouldering", None, 30.0, None),
+    ]
 
 
 def test_resume_jour_stress_inconnu_en_null(entrepot):
     row = entrepot.execute(
-        "select pas, minutes_intensite_equivalentes, stress_moyen "
+        "select pas, calories_actives, calories_repos, stress_moyen "
         "from marts.fct_sante_jour where journee = '2026-11-11'"
     ).fetchone()
-    assert row == (10000, 50, None)
+    assert row == (10000, 500, 1700, None)
 
 
 def test_fc_repos_seulement_dans_la_sante_du_jour(entrepot):
@@ -97,3 +105,49 @@ def test_fc_repos_seulement_dans_la_sante_du_jour(entrepot):
         "where table_schema = 'marts' and column_name = 'fc_repos'"
     ).fetchall()
     assert tables == [("fct_sante_jour",)]
+
+
+def test_nuit_porte_les_moments_agites_sans_les_phases(entrepot):
+    row = entrepot.execute(
+        "select minutes_nuit, nb_moments_agites from marts.fct_sommeil_nuit "
+        "where journee = '2026-11-10'"
+    ).fetchone()
+    assert row == (450.0, 25)
+    colonnes = {
+        r[0]
+        for r in entrepot.execute(
+            "select column_name from information_schema.columns "
+            "where table_schema = 'marts' and table_name = 'fct_sommeil_nuit'"
+        ).fetchall()
+    }
+    assert not colonnes & {"minutes_profond", "minutes_leger", "minutes_paradoxal", "minutes_eveil"}
+
+
+def test_une_ligne_par_nuit_et_par_phase(entrepot):
+    phases = dict(
+        entrepot.execute(
+            "select d.nom_phase, f.minutes from marts.fct_sommeil_phase f "
+            "join marts.dim_phase_sommeil d using (phase_id) where f.journee = '2026-11-10'"
+        ).fetchall()
+    )
+    assert phases == {"profond": 90.0, "léger": 210.0, "paradoxal": 120.0, "éveil": 30.0}
+
+
+def test_sante_du_jour_limitee_aux_colonnes_du_modele(entrepot):
+    colonnes = [
+        r[0]
+        for r in entrepot.execute(
+            "select column_name from information_schema.columns "
+            "where table_schema = 'marts' and table_name = 'fct_sante_jour' "
+            "order by ordinal_position"
+        ).fetchall()
+    ]
+    assert colonnes == [
+        "journee",
+        "pas",
+        "fc_repos",
+        "etages_montes",
+        "calories_actives",
+        "calories_repos",
+        "stress_moyen",
+    ]
