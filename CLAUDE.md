@@ -132,8 +132,8 @@ Phase 1 **validée sur la vraie machine** : WSL en NAT, ActivityWatch (aw-server
 (bucket `aw-watcher-web-brave_ARSLANE` ; un bucket orphelin `aw-watcher-web-brave` d'1 événement
 vide, sans effet). Seeds complétés (jeux, Novel-keepers).
 
-Reste : `deploy/windows/demarrer-wsl-au-login.ps1` (démarrage auto, jamais testé) et vérifier
-après un reboot que l'IP `auto` et l'écoute 0.0.0.0 tiennent.
+Démarrage auto (`deploy/windows/demarrer-wsl-au-login.ps1`) validé : l'ingestion se lance à
+chaque allumage du PC, l'IP `auto` et l'écoute 0.0.0.0 tiennent après un reboot.
 
 ## Phase 2 : Garmin en place (release v0.1.0, 01/12/2026)
 
@@ -141,7 +141,9 @@ Garmin (sommeil, résumé quotidien, activités → `fct_sommeil_nuit`, `fct_act
 `fct_sante_jour`) est mergé sur `main` et validé contre la vraie API (comptes des marts vérifiés
 le 30/11). Activation : `make garmin-login`, `make install`, `make restart`. Repli si l'API
 casse : export RGPD / fichiers FIT. Versions : tag `vX.Y.Z` + release GitHub, et monter
-`version` dans `pyproject.toml` avant de tagger. Release v0.2.0 (17/12) : ActivityWatch Android,
+`version` dans `pyproject.toml` avant de tagger. **À chaque release, mettre à jour
+`docs/cadrage.md`** (date, feuille de route, décisions, points ouverts), puis reporter les
+changements dans le projet claude.ai « Suivi personel ». Release v0.2.0 (17/12) : ActivityWatch Android,
 validé sur la vraie base du téléphone (colonne `appareil` : `pc` | `telephone`).
 
 ## Points mineurs mis de côté (relecture du 30/11/2026)

@@ -1,6 +1,6 @@
 # Cadrage — Suivi personnel des habitudes (projet Data Engineering)
 
-_Dernière mise à jour : 29/11/2026. Copie de travail du cadrage tenu dans le projet claude.ai « Suivi personel »._
+_Dernière mise à jour : 20/12/2026. Copie de travail du cadrage tenu dans le projet claude.ai « Suivi personel »._
 
 ## Objectifs
 1. Suivre mes habitudes personnelles à partir de mes appareils connectés et de saisies manuelles.
@@ -19,15 +19,16 @@ _Dernière mise à jour : 29/11/2026. Copie de travail du cadrage tenu dans le p
 |---|---|---|---|
 | Sommeil (heure de coucher, durée), sport | Montre Garmin | `python-garminconnect` (fragile : changement d'authentification Garmin en mars 2026) ; repli : export RGPD / fichiers FIT | PC (brut) |
 | Allumage du PC, gaming, YouTube sur PC | ActivityWatch desktop + extension navigateur `aw-watcher-web` | API REST locale | PC → S3 |
+| Jeux : nom et genre | Titres de fenêtre ActivityWatch → API IGDB | Enrichissement ; genre choisi à la main | PC |
 | Genre des vidéos YouTube | Titres et URL ActivityWatch → API YouTube Data (`categoryId`) | Enrichissement | PC → S3 |
-| Insta, YouTube mobile, Webtoon (temps passé) | ActivityWatch Android (Nothing Phone) | Export ou synchronisation vers le PC | PC → S3 |
+| Insta, YouTube mobile, Webtoon (temps passé) | ActivityWatch Android (Nothing Phone) | Synchronisation vers le PC (Phone Link) | PC → S3 |
 | Lecture web (Novel-keepers) : temps, chapitres | URL et titres d'onglets ActivityWatch (PC + navigateur mobile) → parsing des chapitres | Pas d'API connue | PC → S3 |
 | Chapitres Webtoon, lecture papier (pages, durée) | Saisie manuelle | Base Notion ou formulaire | Cloud |
 | Commits, pushes, lignes de code | API GitHub | Lambda | AWS |
 | Écoute musicale | Deezer : **plus de création d'app sur l'API officielle** → pistes : API interne via cookie ARL, export RGPD, scrobbling Last.fm | À trancher | AWS ou PC |
 
 ## Architecture cible (hybride)
-- **PC (WSL2)** : Dagster OSS (orchestration), dbt-core + DuckDB (entrepôt local complet), lac local en Parquet. Ingestion de Garmin et d'ActivityWatch.
+- **PC (WSL2)** : Dagster OSS (orchestration), dbt-core + DuckDB (entrepôt local complet), lac local en Parquet. Ingestion de Garmin, d'ActivityWatch (PC et Android) et d'IGDB.
 - **AWS (serverless)** : EventBridge Scheduler → Lambda (GitHub, musique) → S3 (zone brute). Infrastructure en Terraform, IAM au moindre privilège, alerte AWS Budgets à 10 €.
 - **Règle de flux** : la donnée santé brute reste sur le PC ; tout le reste et les agrégats peuvent être poussés dans S3.
 - **Bonus (phase 5)** : entrepôt cloud sur les données non sensibles, Snowflake (~2,60 $/crédit Standard en UE, quelques €/mois) ou S3 + Iceberg + Athena.
@@ -50,9 +51,9 @@ _Dernière mise à jour : 29/11/2026. Copie de travail du cadrage tenu dans le p
 
 ## Décisions de la phase 2 (Garmin)
 - **`python-garminconnect` ≥ 0.3.21** (n'utilise plus garth, tient compte du changement d'authentification de 2026). Connexion interactive une seule fois (`make garmin-login`, MFA géré) ; Dagster ne recharge que les tokens (`~/suivi-perso-data/secrets/garmin`, 0600), jamais le mot de passe.
-- **Une partition = un jour calendaire Garmin** ; trois appels par jour : sommeil, résumé quotidien, activités. JSON brut conservé dans le Parquet local.
+- **Une partition = un jour calendaire Garmin** ; trois appels de données par jour (sommeil, résumé quotidien, activités), soit 5 à 6 appels avec la connexion. JSON brut conservé dans le Parquet local.
 - **Rattrapage + reprise** : journées manquantes, plus les 3 derniers jours réingérés une fois par jour (synchronisation tardive de la montre). Une seule ingestion Garmin à la fois (limite de concurrence).
-- **Marts** : `fct_sommeil_nuit` (journée d'habitudes de l'heure de coucher), `fct_activite_sportive`, `fct_sante_jour` (jour calendaire, jours où la montre est portée).
+- **Marts** : `fct_sommeil_nuit` (`journee` = jour du réveil, convention Garmin), `fct_activite_sportive`, `fct_sante_jour` (jour calendaire, jours où la montre est portée).
 
 ## Décisions de la phase 2 (ActivityWatch Android)
 - **Transport : synchro de l'appli ActivityWatch Android + Lien avec Windows (Phone Link).** L'appli dépose dans `Documents/ActivityWatchSync` une base SQLite (tables `buckets`, `events`, horodatages en ns UTC) avec tout l'historique du téléphone, réécrite à chaque synchro. Vue depuis WSL sous `/mnt/c/Users/<utilisateur>/CrossDevice/<téléphone>/storage/...` (`ANDROID_SYNC_DIR`).
@@ -61,6 +62,11 @@ _Dernière mise à jour : 29/11/2026. Copie de travail du cadrage tenu dans le p
 - **Temps actif sur téléphone** : pas de bucket AFK, le watcher ne journalise que l'écran allumé, donc écran allumé = actif. Le lanceur d'écran d'accueil compte comme `systeme`.
 - **Web sur téléphone** : les URL n'ont pas de `https://` ; le domaine est extrait avec un schéma facultatif. Navigation privée exclue, comme sur PC.
 - **Hors périmètre pour l'instant** : buckets `media.playback` (musique) et `os.lockscreen.unlocks` (déverrouillages), présents dans le brut mais pas modélisés.
+
+## Décisions de la phase 2 (jeux)
+- **Reconnaissance par IGDB** : le titre de fenêtre des jeux probables est cherché dans IGDB, une fois par exécutable (`raw_igdb_jeux`, lancé avant `dbt build`). Seuls les titres qui peuvent raisonnablement être des noms de jeux sortent du PC. Une panne d'IGDB ne fait pas échouer le run.
+- **Référentiels** : `corrections_jeux.csv` (nom à chercher quand le titre ne convient pas) et `genres_jeux.csv` (un seul genre par jeu, choisi à la main).
+- **Marts** : `dim_jeu`, `fct_temps_jeu_jour`. Les lanceurs ne comptent pas comme du temps de jeu.
 
 ## Restitution
 - **Exploration** : locale avec DuckDB UI (en lecture seule pour ne pas bloquer dbt), Jupyter, Evidence ; Metabase en Docker en option.
@@ -75,16 +81,13 @@ _Dernière mise à jour : 29/11/2026. Copie de travail du cadrage tenu dans le p
 | **Total** | **< 5 €** |
 
 ## Feuille de route
-1. Socle local : WSL2 + Dagster + dbt + DuckDB + ActivityWatch PC, pipeline de bout en bout. **→ Code écrit, testé et poussé (29/11). Validation sur le PC en cours (réseau NAT, script pare-feu, `make install`).**
-2. Garmin, ActivityWatch Android, lecture (parsing des URL), saisie manuelle, outil d'exploration. **→ Garmin écrit et testé (29/11, branche `feat/garmin`), validation sur la vraie API à faire.**
+1. Socle local : WSL2 + Dagster + dbt + DuckDB + ActivityWatch PC, pipeline de bout en bout. **→ Fait, validé sur le PC.**
+2. Garmin, ActivityWatch Android, jeux, lecture (parsing des URL), saisie manuelle, outil d'exploration. **→ Garmin (v0.1.0) et ActivityWatch Android (v0.2.0) validés sur les vraies données ; jeux (IGDB) en place. Restent la lecture, la saisie manuelle et l'exploration. Refonte du modèle de données à venir.**
 3. AWS : Terraform, Lambdas GitHub et musique → S3, synchronisation avec le PC.
 4. Bilan hebdomadaire (mail / Notion).
 5. Bonus CV : CI/CD GitHub Actions, tests de qualité des données, Snowflake ou Iceberg/Athena, Docker Compose.
 
 ## Points ouverts
 - Source musique : Deezer (ARL / export RGPD / Last.fm) ou passage à un autre service.
-- Rapatriement des données ActivityWatch du téléphone vers le PC.
 - Format de saisie manuelle de la lecture (Notion vs formulaire).
 - Canal du bilan hebdomadaire : mail, Notion, ou les deux.
-- Domaine exact de Novel-keepers à ajouter à `categories_domaines.csv`.
-- Liste des jeux (exécutables Windows) à ajouter à `categories_applications.csv`.
