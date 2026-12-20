@@ -3,7 +3,7 @@
 with navigateur_actif as (
     select appareil, hostname, debut_local, fin_local
     from {{ ref('int_activitywatch__fenetres_actives') }}
-    where est_navigateur
+    where categorie = 'navigateur'
 ),
 
 intersection as (

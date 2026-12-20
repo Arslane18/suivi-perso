@@ -39,8 +39,8 @@ WSL2 Ubuntu (systemd) : Dagster daemon + webserver (services systemd --user)
 ```
 
 - Jeux : `assets/jeux.py` cherche dans IGDB les titres des jeux probables (`raw_igdb_jeux`,
-  secrets dans `~/suivi-perso-data/secrets/igdb.env`, à ne jamais lire) → `dim_jeu`,
-  `fct_temps_jeu_jour`. Genre : un seul par jeu, écrit par l'utilisateur dans `genres_jeux.csv`. Les lanceurs (`lanceur`) ne sont pas du temps de jeu.
+  secrets dans `~/suivi-perso-data/secrets/igdb.env`, à ne jamais lire) → `dim_jeu`
+  (rattachée à `dim_application`). Genre : un seul par jeu, écrit par l'utilisateur dans `genres_jeux.csv`. Les lanceurs (`lanceur`) ne sont pas du temps de jeu.
 - `src/suivi_perso/` : `config.py` (tout vient de variables d'env), `utils.py` (parse_ts, chemin de partition, écriture Parquet atomique), `sources/` (un module par accès à une source : `activitywatch`, `activitywatch_android`,
   `garmin` (tokens uniquement), `igdb`), `partitions.py` (partitions quotidiennes),
   `evenements_activitywatch.py` (extraction brute commune PC/téléphone),
@@ -119,7 +119,8 @@ eux-mêmes le manifest dbt si `dbt/target/` est absent.
   SQLite) puis extrait la journée de la partition. Pas de bucket AFK : écran allumé = actif, donc le
   téléphone saute la jointure de présence (`int_activitywatch__fenetres_actives`). Les URL
   Android n'ont pas de `https://` (domaine extrait avec schéma facultatif). `appareil` = `pc` |
-  `telephone` ; `fct_journee_pc` reste PC seul. Sans fichier Android, le staging n'a que le PC
+  `telephone` en staging et intermédiaire ; les marts distinguent les machines par
+  `hostname` (`dim_appareil`). Sans fichier Android, le staging n'a que le PC
   (`fichiers_presents`). Les tests d'asset évitent de matérialiser un échec : le retry attend 2 × 60 s.
 - **Changement d'heure** : ne jamais calculer une durée avec des heures locales sans fuseau
   (fausse d'une heure deux nuits par an) ; partir des horodatages GMT (`minutes_au_lit`).

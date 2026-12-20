@@ -1,59 +1,6 @@
 version: 2
 
 models:
-  - name: fct_journee_pc
-    description: >
-      Une ligne par journée (minuit → minuit) et par PC. `premiere_activite` et
-      `derniere_activite` bornent l'usage du PC ce jour-là, `minutes_*` = temps actif hors AFK.
-    data_tests:
-      - unique:
-          arguments:
-            column_name: "journee || '|' || hostname"
-    columns:
-      - name: journee
-        data_tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('dim_calendrier')
-                field: journee
-      - name: minutes_actives
-        data_tests: [not_null]
-
-  - name: fct_temps_ecran_app_jour
-    description: >
-      Temps actif par application, appareil et journée. Sur le téléphone, le temps actif =
-      écran allumé (le watcher Android ne logge pas le reste) ; `application` y est le nom de l'appli.
-    columns:
-      - name: appareil
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values: ["pc", "telephone"]
-      - name: categorie
-        data_tests: [not_null]
-      - name: journee
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_calendrier')
-                field: journee
-
-  - name: fct_temps_web_domaine_jour
-    description: Temps web actif (navigateur au premier plan) par appareil, domaine et journée, hors navigation privée.
-    columns:
-      - name: appareil
-        data_tests: [not_null]
-      - name: domaine
-        data_tests: [not_null]
-      - name: journee
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_calendrier')
-                field: journee
-
   - name: fct_sommeil_nuit
     description: Une ligne par nuit (Garmin). `journee` = jour calendaire du réveil (clé).
     columns:
@@ -112,24 +59,6 @@ models:
         data_tests: [not_null]
       - name: genre
         data_tests: [not_null]
-
-  - name: fct_temps_jeu_jour
-    description: Temps de jeu actif par journée, PC et jeu.
-    columns:
-      - name: journee
-        data_tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('dim_calendrier')
-                field: journee
-      - name: jeu_id
-        data_tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('dim_jeu')
-                field: jeu_id
 
   - name: dim_appareil
     description: Une ligne par machine (PC ou téléphone), identifiée par son hostname.

@@ -72,21 +72,37 @@ def test_fichier_par_partition(entrepot):
     assert chemin_evenements(SOURCE, "2026-11-11").exists()
 
 
+APPLICATIONS = (
+    "marts.fct_activitywatch_application f "
+    "join marts.dim_application a using (application_id) "
+    "join marts.dim_categorie c using (categorie_id) "
+    "join marts.dim_appareil p using (appareil_id)"
+)
+WEB = (
+    "marts.fct_activitywatch_web f "
+    "join marts.dim_domaine d using (domaine_id) "
+    "join marts.dim_appareil p using (appareil_id)"
+)
+
+
 def test_journee_complete(entrepot):
     # Journée du 11 : dev 120, navigateur 50 (11:00-11:50 présent),
-    # jeu 90 (00:00-00:30 de la soirée du 10, puis 23:00-minuit)
-    row = entrepot.execute(
-        "select minutes_actives, minutes_dev, minutes_navigateur, minutes_youtube "
-        "from marts.fct_journee_pc where journee = '2026-11-11'"
-    ).fetchone()
-    assert row == (260.0, 120.0, 50.0, 40.0)
+    # jeu inconnu 90 (00:00-00:30 de la soirée du 10, puis 23:00-minuit)
+    minutes = dict(
+        entrepot.execute(
+            f"select c.nom_categorie, sum(f.minutes_actives) from {APPLICATIONS} "
+            "where f.journee = '2026-11-11' and p.hostname = 'pc-test' group by 1"
+        ).fetchall()
+    )
+    assert minutes == {"dev": 120.0, "navigateur": 50.0, "autre": 90.0}
 
 
 def test_jeu_a_cheval_sur_minuit_est_reparti_entre_les_deux_journees(entrepot):
     bornes = entrepot.execute(
-        "select strftime(premiere_activite, '%Y-%m-%d %H:%M'), "
-        "strftime(derniere_activite, '%Y-%m-%d %H:%M') "
-        "from marts.fct_journee_pc where journee = '2026-11-11'"
+        "select strftime(min(debut_local), '%Y-%m-%d %H:%M'), "
+        "strftime(max(fin_local), '%Y-%m-%d %H:%M') "
+        "from intermediate.int_activitywatch__fenetres_actives "
+        "where journee = '2026-11-11' and hostname = 'pc-test'"
     ).fetchone()
     assert bornes == ("2026-11-11 00:00", "2026-11-12 00:00")
 
@@ -94,16 +110,16 @@ def test_jeu_a_cheval_sur_minuit_est_reparti_entre_les_deux_journees(entrepot):
 def test_onglet_en_arriere_plan_ignore(entrepot):
     # L'onglet YouTube de 23h tourne derrière le jeu : seuls les 40 min du matin comptent.
     minutes = entrepot.execute(
-        "select sum(minutes_actives) from marts.fct_temps_web_domaine_jour "
-        "where journee = '2026-11-11' and domaine = 'youtube.com' and appareil = 'pc'"
+        f"select sum(f.minutes_actives) from {WEB} "
+        "where f.journee = '2026-11-11' and d.domaine = 'youtube.com' and p.hostname = 'pc-test'"
     ).fetchone()[0]
     assert minutes == 40.0
 
 
 def test_application_inconnue_en_autre(entrepot):
     cat = entrepot.execute(
-        "select categorie from marts.fct_temps_ecran_app_jour "
-        "where application = 'EldenRing.exe' limit 1"
+        f"select c.nom_categorie from {APPLICATIONS} "
+        "where a.nom_application = 'EldenRing.exe' limit 1"
     ).fetchone()[0]
     assert cat == "autre"
 
@@ -122,18 +138,19 @@ def test_temps_d_ecran_par_appareil(entrepot):
     # 11/11 téléphone : Chrome 30 + Instagram 15 + Discord 10 (soir) + 20 (reste de la veille).
     par_appareil = dict(
         entrepot.execute(
-            "select appareil, sum(minutes_actives) from marts.fct_temps_ecran_app_jour "
-            "where journee = '2026-11-11' group by appareil"
+            f"select p.hostname, sum(f.minutes_actives) from {APPLICATIONS} "
+            "where f.journee = '2026-11-11' group by 1"
         ).fetchall()
     )
-    assert par_appareil == {"pc": 260.0, "telephone": 75.0}
+    assert par_appareil == {"pc-test": 260.0, HOSTNAME_TELEPHONE: 75.0}
 
 
 def test_applications_du_telephone_sont_categorisees(entrepot):
     categories = dict(
         entrepot.execute(
-            "select application, categorie from marts.fct_temps_ecran_app_jour "
-            "where appareil = 'telephone' group by all"
+            f"select a.nom_application, c.nom_categorie from {APPLICATIONS} "
+            "where p.hostname = ? group by all",
+            [HOSTNAME_TELEPHONE],
         ).fetchall()
     )
     assert categories == {
@@ -146,20 +163,11 @@ def test_applications_du_telephone_sont_categorisees(entrepot):
 def test_web_du_telephone_url_sans_schema_et_hors_prive(entrepot):
     # « youtube.com/watch » (sans https://) donne bien le domaine ; l'onglet privé est exclu.
     lignes = entrepot.execute(
-        "select domaine, minutes_actives from marts.fct_temps_web_domaine_jour "
-        "where appareil = 'telephone' and journee = '2026-11-11'"
+        f"select d.domaine, f.minutes_actives from {WEB} "
+        "where p.hostname = ? and f.journee = '2026-11-11'",
+        [HOSTNAME_TELEPHONE],
     ).fetchall()
     assert lignes == [("youtube.com", 20.0)]
-
-
-def test_fct_journee_pc_ne_contient_que_le_pc(entrepot):
-    assert (
-        entrepot.execute(
-            "select count(*) from marts.fct_journee_pc where hostname = ?",
-            [HOSTNAME_TELEPHONE],
-        ).fetchone()[0]
-        == 0
-    )
 
 
 def test_calendrier_sans_trou_ni_doublon(entrepot):
@@ -242,40 +250,3 @@ def test_fct_application_temps_par_appareil_et_application(entrepot):
         ).fetchall()
     )
     assert minutes == {"code.exe": 120.0, "brave.exe": 50.0, "eldenring.exe": 90.0}
-
-
-def test_fct_web_temps_par_domaine_hors_prive(entrepot):
-    lignes = entrepot.execute(
-        "select d.domaine, f.minutes_actives from marts.fct_activitywatch_web f "
-        "join marts.dim_domaine d using (domaine_id) "
-        "join marts.dim_appareil p using (appareil_id) "
-        "where f.journee = '2026-11-11' and p.hostname = ?",
-        [HOSTNAME_TELEPHONE],
-    ).fetchall()
-    assert lignes == [("youtube.com", 20.0)]
-
-
-@pytest.mark.parametrize(
-    ("nouveau", "ancien"),
-    [
-        ("fct_activitywatch_application", "fct_temps_ecran_app_jour"),
-        ("fct_activitywatch_web", "fct_temps_web_domaine_jour"),
-    ],
-)
-def test_nouveaux_faits_ont_les_memes_totaux_que_les_anciens(entrepot, nouveau, ancien):
-    ecarts = entrepot.execute(
-        f"""
-        with n as (
-            select f.journee, p.hostname, sum(f.minutes_actives) as minutes
-            from marts.{nouveau} f join marts.dim_appareil p using (appareil_id)
-            group by all
-        ),
-        a as (
-            select journee, hostname, sum(minutes_actives) as minutes
-            from marts.{ancien} group by all
-        )
-        select * from n full join a using (journee, hostname)
-        where n.minutes is null or a.minutes is null or abs(n.minutes - a.minutes) > 0.5
-        """
-    ).fetchall()
-    assert ecarts == []

@@ -1,39 +1,39 @@
-application_cle,categorie,est_navigateur
-msedge.exe,navigateur,true
-brave.exe,navigateur,true
-code.exe,dev,false
-windowsterminal.exe,dev,false
-docker desktop.exe,dev,false
-steam.exe,lanceur,false
-epicgameslauncher.exe,lanceur,false
-battle.net.exe,lanceur,false
-riotclientux.exe,lanceur,false
-leagueclientux.exe,gaming,false
-league of legends.exe,gaming,false
-discord.exe,reseaux_sociaux,false
-whatsapp.exe,messagerie,false
-spotify.exe,musique,false
-deezer.exe,musique,false
-explorer.exe,systeme,false
-lockapp.exe,systeme,false
-searchhost.exe,systeme,false
-shellexperiencehost.exe,systeme,false
-aion2.exe,gaming,false
-enshrouded.exe,gaming,false
-valorant-win64-shipping.exe,gaming,false
-riot client.exe,lanceur,false
-stove.exe,lanceur,false
-ssr-stove-shield.exe,gaming,false
-claude.exe,dev,false
-aw-qt.exe,systeme,false
-steamwebhelper.exe,lanceur,false
-tftclient-win64-shipping.exe,gaming,false
-chrome,navigateur,true
-nothing launcher,systeme,false
-discord,reseaux_sociaux,false
-instagram,reseaux_sociaux,false
-snapchat,reseaux_sociaux,false
-linkedin,reseaux_sociaux,false
-messages,messagerie,false
-deezer,musique,false
-spotify,musique,false
+application_cle,categorie
+msedge.exe,navigateur
+brave.exe,navigateur
+code.exe,dev
+windowsterminal.exe,dev
+docker desktop.exe,dev
+steam.exe,lanceur
+epicgameslauncher.exe,lanceur
+battle.net.exe,lanceur
+riotclientux.exe,lanceur
+leagueclientux.exe,gaming
+league of legends.exe,gaming
+discord.exe,reseaux_sociaux
+whatsapp.exe,messagerie
+spotify.exe,musique
+deezer.exe,musique
+explorer.exe,systeme
+lockapp.exe,systeme
+searchhost.exe,systeme
+shellexperiencehost.exe,systeme
+aion2.exe,gaming
+enshrouded.exe,gaming
+valorant-win64-shipping.exe,gaming
+riot client.exe,lanceur
+stove.exe,lanceur
+ssr-stove-shield.exe,gaming
+claude.exe,dev
+aw-qt.exe,systeme
+steamwebhelper.exe,lanceur
+tftclient-win64-shipping.exe,gaming
+chrome,navigateur
+nothing launcher,systeme
+discord,reseaux_sociaux
+instagram,reseaux_sociaux
+snapchat,reseaux_sociaux
+linkedin,reseaux_sociaux
+messages,messagerie
+deezer,musique
+spotify,musique
