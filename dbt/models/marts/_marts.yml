@@ -27,6 +27,19 @@ models:
               arguments:
                 to: ref('dim_calendrier')
                 field: journee
+      - name: type_activite_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_type_activite')
+                field: type_activite_id
+      - name: type_seance_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_type_seance')
+                field: type_seance_id
 
   - name: fct_sante_jour
     description: >
@@ -204,4 +217,20 @@ models:
                 to: ref('dim_phase_sommeil')
                 field: phase_id
       - name: minutes
+        data_tests: [not_null]
+
+  - name: dim_type_activite
+    description: Types d’activité sportive.
+    columns:
+      - name: type_activite_id
+        data_tests: [unique, not_null]
+      - name: nom_type_activite
+        data_tests: [not_null]
+
+  - name: dim_type_seance
+    description: Types de séance (libellé d’entraînement Garmin).
+    columns:
+      - name: type_seance_id
+        data_tests: [unique, not_null]
+      - name: nom_type_seance
         data_tests: [not_null]

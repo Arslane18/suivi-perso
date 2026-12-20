@@ -36,3 +36,23 @@ seeds:
     columns:
       - name: nom_jeu
         data_tests: [unique, not_null]
+  - name: types_activite
+    description: >
+      Code de sport Garmin (`typeKey`) → nom. Un code absent est affiché tel quel.
+    config:
+      column_types: {code_garmin: varchar, nom_type_activite: varchar}
+    columns:
+      - name: code_garmin
+        data_tests: [unique, not_null]
+      - name: nom_type_activite
+        data_tests: [not_null]
+  - name: types_seance
+    description: >
+      Libellé d'entraînement Garmin (`trainingEffectLabel`) → nom. Un code absent est affiché tel quel.
+    config:
+      column_types: {code_garmin: varchar, nom_type_seance: varchar}
+    columns:
+      - name: code_garmin
+        data_tests: [unique, not_null]
+      - name: nom_type_seance
+        data_tests: [not_null]

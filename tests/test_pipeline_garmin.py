@@ -77,10 +77,18 @@ def test_montre_pas_portee_absente_des_marts(entrepot):
 
 def test_activite_en_heure_locale_sans_doublon(entrepot):
     rows = entrepot.execute(
-        "select journee, strftime(debut_local, '%H:%M'), type_activite, minutes, distance_km "
-        "from marts.fct_activite_sportive"
+        "select f.journee, strftime(f.debut_local, '%H:%M'), a.nom_type_activite, "
+        "s.nom_type_seance, f.minutes, f.distance_km "
+        "from marts.fct_activite_sportive f "
+        "join marts.dim_type_activite a using (type_activite_id) "
+        "left join marts.dim_type_seance s using (type_seance_id) "
+        "order by f.journee"
     ).fetchall()
-    assert rows == [(date(2026, 11, 10), "18:00", "running", 45.0, 7.5)]
+    assert rows == [
+        (date(2026, 11, 10), "18:00", "course", "Tempo", 45.0, 7.5),
+        # Code Garmin gardé tel quel s'il n'est pas traduit ; pas de type de séance.
+        (date(2026, 11, 11), "12:00", "bouldering", None, 30.0, None),
+    ]
 
 
 def test_resume_jour_stress_inconnu_en_null(entrepot):
